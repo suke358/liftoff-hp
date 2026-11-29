@@ -46,6 +46,21 @@ EYEBROW = {'news': 'News', 'works': 'Works', 'business': 'Business', 'company': 
 MARK_SVG = '<svg class="mark" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="4" fill="{{primary}}"/><path d="M8 24h7V12h6v12h7" fill="none" stroke="{{accent_soft}}" stroke-width="3"/></svg>'
 
 
+def mark_sources(s, c):
+    """お店の型（make_site.mark_sources）と同じ札を付ける。法人は下のページの img が ../images/… なので、頭の ../ を外して設定の写真と照らす（2026/11/28 整備56②）"""
+    srcs = ms.photo_sources(c)
+    if not srcs: return s
+    def f(m):
+        tag = m.group(0)
+        if 'data-source=' in tag: return tag
+        sm = re.search(r'\bsrc="([^"]+)"', tag)
+        if not sm: return tag
+        src = srcs.get(re.sub(r'^(?:\.\./)+', '', html.unescape(sm.group(1))))
+        if not src: return tag
+        return tag[:-1].rstrip('/') + f' data-source="{src}">' + (ms.IMG_NOTE if src == 'stock' else '')
+    return re.sub(r'<img\b[^>]*>', f, s)
+
+
 def esc_lines(lines):
     """文の配列を <p> に。1つの文字列なら1つの <p>"""
     if isinstance(lines, str): lines = [lines]
@@ -199,6 +214,7 @@ class Site:
     def write(self, path, s, title):
         p = os.path.join(self.out, path)
         os.makedirs(os.path.dirname(p), exist_ok=True)
+        if path.endswith('.html'): s = mark_sources(s, self.c)  # 素材写真（source:"stock"）に「写真はイメージです」の札（お店の型と同じ。2026/11/28 整備56②）
         open(p, 'w', encoding='utf-8').write(s)
         self.written.append((path, title))
 
@@ -214,8 +230,9 @@ class Site:
         if not o or not o.get('image'): return ''
         return f'<img src="{self.rel(depth)}{e(o["image"])}" alt="{e(o.get("alt") or alt)}" width="{o.get("w", w)}" height="{o.get("h", h)}"{" loading=lazy" if lazy else ""}>'
 
-    def contact_band(self, depth, title='お問い合わせ・お見積もり', lead=None):
+    def contact_band(self, depth, title=None, lead=None):
         c, r = self.c, self.rel(depth)
+        title = title or (self.P.get('contact') or {}).get('band_title') or 'お問い合わせ・お見積もり'  # 業種に合わせて pages.contact.band_title で変える（2026/11/28 整備56②）
         if 'contact' not in self.P and not self.tel: return ''
         lead = lead if lead is not None else (self.P.get('contact') or {}).get('band_lead', '')
         tel = f'<a class="tel" href="tel:{self.tel_d}">{e(self.tel)}<small>{("受付 " + e(c["tel_hours"])) if c.get("tel_hours") else ""}</small></a>' if self.tel else ''
@@ -259,9 +276,13 @@ class Site:
         depth = 0
         hero = c.get('hero') or {}
         btns = []
-        if 'contact' in P: btns.append('<a class="btn btn-main" href="contact/">お問い合わせ・お見積もり<span class="ar">→</span></a>')
+        # ボタンの言葉は hero.btn_main・hero.btn_sub で変える（介護・士業に「お見積もり」「事業内容」は合わない。2026/11/28 整備56②）。
+        # btn_sub が無ければ、事業のページの名前（pages.business.title）＋「を見る」。名前が無ければ今までどおり「事業内容を見る」
+        bmain = hero.get('btn_main') or 'お問い合わせ・お見積もり'
+        bsub = hero.get('btn_sub') or ((P.get('business') or {}).get('title') or '事業内容') + 'を見る'
+        if 'contact' in P: btns.append(f'<a class="btn btn-main" href="contact/">{e(bmain)}<span class="ar">→</span></a>')
         elif self.tel: btns.append(f'<a class="btn btn-main" href="tel:{self.tel_d}">電話で問い合わせる</a>')
-        if 'business' in P: btns.append('<a class="btn btn-line-w" href="business/">事業内容を見る</a>')
+        if 'business' in P: btns.append(f'<a class="btn btn-line-w" href="business/">{e(bsub)}</a>')
         hero_html = f'''
   <section class="hero">
     <div class="ph">{self.img(hero, 0, alt='トップの写真', w=1600, h=1000, lazy=False) if hero.get('image') else ''}</div>
@@ -763,6 +784,9 @@ html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{-webkit-transition:none!important;transition:none!important;-webkit-animation:none!important;animation:none!important}}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--gothic);font-size:16px;line-height:1.9;letter-spacing:.04em}
 img{max-width:100%;height:auto;display:block}
+/* 素材写真の札「写真はイメージです」（source:"stock" の写真だけ。お店の型と同じ見た目。2026/11/28 整備56②） */
+.ph{position:relative}
+.img-note{position:absolute;right:8px;bottom:8px;z-index:3;font-family:var(--gothic);font-size:.62rem;line-height:1;letter-spacing:.08em;color:#fff;background:rgba(0,0,0,.42);padding:.45em .7em;border-radius:999px;pointer-events:none;white-space:nowrap}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .wrap{width:92%;width:min(1140px,100% - 40px);margin-left:auto;margin-right:auto}
@@ -949,7 +973,7 @@ p{margin:0 0 1.1em}
 .crumb a{text-decoration:none}
 .item .nmeta{font-size:.9rem;color:var(--muted);margin-bottom:18px}
 .item .nmeta time{font-family:var(--latin);margin-right:14px}
-.item .wmain{margin:0 0 24px;border-radius:var(--r);overflow:hidden;background:var(--bg2)}
+.item .wmain{position:relative;margin:0 0 24px;border-radius:var(--r);overflow:hidden;background:var(--bg2)}
 .item .meta{margin:0 0 28px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:4px 22px}
 .item .meta div{display:grid;grid-template-columns:7em 1fr;padding:10px 0;border-bottom:1px solid var(--line);font-size:.95rem}
 .item .meta div:last-child{border-bottom:0}
