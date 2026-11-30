@@ -9,6 +9,7 @@ make_site.py の設定（site.json）の下書きと、打ち合わせで聞く�
 使い方:
   python3 tools/form_to_site.py <答え.csv> <作るフォルダ> [--row 行番号]
     ・答え.csv … 1行目が質問（質問の頭に 01〜30 の番号。14b もある）。Google スプレッドシートの「ダウンロード → CSV」
+               聞き取りフォーム（問いの形 A5。番号がなく「お店はどの仲間ですか？」がある）の答えも、そのまま読む（form_a5.py。2026/11/30）
     ・行番号   … スプレッドシートで見える行の番号（1 行目は質問なので、最初の答えは 2）。省くと最後の行
   できるもの: <作るフォルダ>/site.json（下書き）・確かめたい所.md・index.html・404.html ほか（make_site.py が作る）
 
@@ -71,6 +72,11 @@ def read_answers(path, row=None):
         if row < 2 or row > len(rows): sys.exit(f'❌ 行番号 {row} はありません（2〜{len(rows)}）')
         rec = rows[row - 1]; row_no = row
     rec = list(rec) + [''] * (len(head) - len(rec))
+    if HERE not in sys.path: sys.path.insert(0, HERE)
+    import form_a5
+    if form_a5.is_a5(head):  # 聞き取りフォーム（問いの形 A5）の答え。番号がないので題から 01〜30 に写す（2026/11/30）
+        qs, ans = form_a5.read(head, rec)
+        return qs, ans, row_no
     qs, ans = {}, {}
     for h, a in zip(head, rec):
         m = re.match(r'^\s*(\d{2}[a-z]?)\s', h)
@@ -253,6 +259,19 @@ def entry_keys(text):
     return sorted(keys, key=lambda k: {'reserve': 0, 'form': 0, 'line': 1, 'dm': 1, 'tel': 2}[k])
 
 
+def tel_hyphen(t):
+    """ハイフンのない電話番号に区切りを入れる。携帯・IP（070/080/090/050 の 11 けた）と 0120・0800 だけ。ほかは市外局番の長さが決まらないので ''"""
+    d = re.sub(r'\D', '', t)
+    if len(d) == 11 and d[:3] in ('070', '080', '090', '050'): return f'{d[:3]}-{d[3:7]}-{d[7:]}'
+    if len(d) == 10 and d[:4] == '0120': return f'{d[:4]}-{d[4:7]}-{d[7:]}'
+    if len(d) == 11 and d[:4] == '0800': return f'{d[:4]}-{d[4:7]}-{d[7:]}'
+    return ''
+
+
+# 店の場所に来てもらう店ではない業種（会社・事務所）。見出しを「店舗情報」でなく「会社概要」にする（2026/11/30 聞き取りの通し：web制作で「店舗情報」）
+COMPANY_RX = re.compile(r'会社|事務所|制作|代行|コンサル|[Ww][Ee][Bb]')  # 「ヘアデザイン」「FITNESS」に当たらないように（11/30 別の目）
+
+
 # ---------- 本体 ----------
 def convert(qs, ans):
     """答え → (site.json の辞書, 確かめたい所の辞書)"""
@@ -297,7 +316,12 @@ def convert(qs, ans):
                              '（今あるフォルダは ~/src/_素材写真/ を見る）')
     tel = A('04')
     if tel:
-        if re.match(r'^[\d\-‐－() 　]{9,15}$', tel): c['tel'] = tel.replace('－', '-').replace('‐', '-').replace(' ', '').replace('　', '')
+        if re.match(r'^[\d\-‐－() 　]{9,15}$', tel):
+            c['tel'] = tel.replace('－', '-').replace('‐', '-').replace(' ', '').replace('　', '')
+            if '-' not in c['tel']:  # ハイフンなし（2026/11/30 聞き取りの通し：携帯の 090… がつながって読みにくい）。区切りが決まる番号だけ入れる
+                t2 = tel_hyphen(c['tel'])
+                if t2: c['tel'] = t2
+                else: note['other'].append(f'電話番号にハイフンがない（{tel}）→ 市外局番の区切りを確かめて site.json の tel を直す')
         else: note['other'].append(f'電話番号の形が読めない（{tel}）→ 確かめる')
     ln = A('05')
     if NONE_RX.match(ln): ln = ''  # 「なし」は空と同じ（B3。前は「ID でも URL でもない」と出ていた）
@@ -394,6 +418,8 @@ def convert(qs, ans):
     except Exception:
         T = {'dark': '#23221f', 'pale': '#ffffff', 'hero_style': 'dark'}
     c['theme_base'] = tb; c['font'] = FONT_OF[tb]
+    if kind and COMPANY_RX.search(kind): c['info_title'] = '会社概要'; c['info_eyebrow'] = 'company'  # 2026/11/30（上の COMPANY_RX）
+    c['tel_note'] = ''  # 電話の欄の文は業種の決まり文を出さない（答えにない約束になるため。2026/11/30 聞き取りの通し）。店主に聞いて書くときは site.json の tel_note に
     c['style'] = 'v2'  # 新しく作るお店の見た目は新しい型（2026/11/26 本人 11:27「新しく作るお店の標準を style v2 に」。今あるお店は書いていないので今までの見た目のまま）
     c['hero_style'] = T.get('hero_style', 'dark')  # 上の部分の明るさは雰囲気から（やわらか・さわやか・シンプル・元気＝light、和・上品＝dark）
     col = re.sub(r'^[^A-Za-z0-9ぁ-んァ-ヶ一-龥]+', '', A('18')).strip()  # 選択肢の頭の色の四角(🟥など)を外す

@@ -416,7 +416,8 @@ def build(c):
     def sec_photo(k, cls='sec-photo'):
         o = SP.get(k) or {}
         if not o.get('image'): return ''
-        return f'<figure class="{cls}"><img src="{e(o["image"])}" alt="{e(o.get("alt",""))}" width="{o.get("w",1200)}" height="{o.get("h",900)}" loading="lazy"></figure>'
+        lz = '' if v2 else ' loading="lazy"'  # 新しい型は区画の写真を先に読む（下の方の写真が読めるまで「札だけの空の枠」に見えた。2026/11/30 聞き取りの通し）
+        return f'<figure class="{cls}"><img src="{e(o["image"])}" alt="{e(o.get("alt",""))}" width="{o.get("w",1200)}" height="{o.get("h",900)}"{lz}></figure>'
     flow_html = ''
     if c.get('flow'):
         steps = ''.join(f'<li><h3>{e(s["title"])}</h3><p>{e(s.get("text",""))}</p></li>' for s in c['flow'])
@@ -439,7 +440,8 @@ def build(c):
     if dm:
         ways.append(f'<div class="way way-dm"><h3>インスタグラムのDM</h3><p>{e(c.get("dm_text","インスタグラムのメッセージで、お気軽にどうぞ。"))}</p><a class="btn btn-main" {ext(dm)}>{IG_ICON}DMを送る</a></div>')
     if tel:
-        ways.append(f'<div class="way"><h3>お電話</h3><p>{e(c.get("tel_note",W["tel_p"]))}</p><a class="tel" href="tel:{tel_d}">{e(tel)}</a></div>')
+        tn = c.get("tel_note", W["tel_p"])  # tel_note が "" なら文を出さない（form_to_site は業種の決まり文を出さない。2026/11/30）
+        ways.append(f'<div class="way"><h3>お電話</h3>' + (f'<p>{e(tn)}</p>' if (tn or not v2) else '') + f'<a class="tel" href="tel:{tel_d}">{e(tel)}</a></div>')
     if 'form' in P:
         ways.append(f'<div class="way"><h3>フォーム</h3><p>{e(P["form"].get("way_text","選んで送るだけ。24時間いつでも送れます。"))}</p><a class="btn btn-main" href="#form">{W["form_btn"]}</a></div>')
     elif c.get('form_url'):
@@ -610,6 +612,7 @@ def build(c):
         css += '\n' + PARTS_CSS['common'] + ''.join('\n' + PARTS_CSS[k] for k in pk)
     if v2: css += '\n' + V2_CSS  # 新しい型の上書き（いちばん最後。部品の白いカード・丸い札・角丸もここで外す）
     js = JS
+    if v2: js += '\n' + V2_JS  # 新しい型：最初の画面が見えている間は下の帯を隠す（2026/11/30）
     if P: js += ''.join('\n' + PARTS_JS[k] for k in PART_ORDER if k in P and k in PARTS_JS)
     if v2: head_font = heading_font(c)[0]  # 新しい型：見出しは明朝が基本（"font_heading": "gothic"＝細いゴシック・"hand"＝手書き風）。今の "font" は本文の見出し以外に使わない
     for k, v in t.items(): css = css.replace('{{' + k + '}}', v)
@@ -1123,7 +1126,13 @@ def heading_font(c):
     if f not in FONT_HEADINGS: sys.exit(f'⚠️ 止めました（何も書きかえていません）："font_heading" に使えない値です → {f}（使えるもの：' + '・'.join(FONT_HEADINGS) + '）')
     return ('var(--gothic)' if f == 'gothic' else 'var(--mincho)'), f == 'hand'
 
+V2_JS = r'''/* 下の帯：最初の画面（ボタンがある）が見えている間は隠す。帯が「選ばれる理由」の 01 などに重ならないように（2026/11/30 聞き取りの通し）。IntersectionObserver の無い古い端末は今までどおり出したまま */
+(function(){var b=document.querySelector('.spbar'),h=document.querySelector('.hero');
+if(!b||!h||!('IntersectionObserver' in window))return;
+new IntersectionObserver(function(es){if(es[0].isIntersecting){b.classList.add('hide')}else{b.classList.remove('hide')}}).observe(h);})();'''
 V2_CSS = r'''/* ===== 新しい型（"style": "v2"・2026/11/26 いいサイト49 に合わせる）===== */
+/* 仮の文の印「(案)」は小さく（見出しで大きく出ないように。2026/11/30 聞き取りの通し）。消すのは本公開の前（check_site が数える） */
+.an{font-size:.55em;font-weight:400;letter-spacing:.05em;opacity:.75;margin-right:.35em;vertical-align:.15em}
 /* 文字の色は 3 つ：本文（ink）・白（写真と暗い面の上）・差し色（primary_deep。小さい英字・番号・リンクだけ） */
 :root{--r:0;--muted:var(--ink);--on-dark:#fff;--accent-soft:#fff}
 body{line-height:1.95}
@@ -1271,6 +1280,8 @@ h1,h2,h3{font-weight:500}
   .spbar a + a{border-left:1px solid rgba(255,255,255,.3)}
   .spbar a:first-child{background:var(--primary)}
   .totop{bottom:62px}
+  .spbar{-webkit-transition:-webkit-transform .25s;transition:transform .25s}
+  .spbar.hide{-webkit-transform:translateY(110%);transform:translateY(110%)}
 }
 .totop{border-radius:0;box-shadow:none}
 /* 部品：白いカード＋影・丸い札をやめる */
@@ -2078,14 +2089,41 @@ PHOTO_WORDS = {
 
 OBJECT_WORDS = ['bottle', 'tool', 'shelf', 'product', 'item', 'goods']  # 物撮りらしい素材の名前。カードの写真としては最後に使う
 
-def menu_tokens(m):
+AN_SKIP = ('script', 'style', 'title', 'textarea', 'noscript', 'svg')
+def small_an(s):
+    """新しい型：本文の「(案)」を <span class="an">(案)</span> にして小さく出す（2026/11/30 聞き取りの通し「(案)が見出しに大きく出る」）。
+    タグの中（alt・content など）と script・style・title は触らない。字の「(案)」は残るので check_site の数え方は同じ"""
+    i = s.find('<body')
+    if i < 0: return s
+    head, body = s[:i], s[i:]
+    body = re.sub(r'([(（])(?:<wbr>)?<span class="nw">(?:<wbr>)?案([)）])(?:<wbr>)?</span>', r'\1案\2', body)  # 折り返し（wbr.py）が「(」と「案)」を分けて包んだ形を戻す
+    keep = []  # script・style の中身は先に外す（中の「<」で切り分けを見失わないように。11/30 別の目）
+    def hold(m): keep.append(m.group(0)); return f'\x00{len(keep) - 1}\x00'
+    body = re.sub(r'<(script|style|textarea)\b[^>]*>.*?</\1>', hold, body, flags=re.S | re.I)
+    out, skip = [], None
+    for part in re.split(r'(<[^>]+>)', body):
+        if part.startswith('<'):
+            m = re.match(r'<(/?)([a-zA-Z0-9]+)', part)
+            if m:
+                tag = m.group(2).lower()
+                if not m.group(1) and tag in AN_SKIP and not part.endswith('/>'): skip = skip or tag
+                elif m.group(1) and tag == skip: skip = None
+            out.append(part)
+        elif skip or ('(案)' not in part and '（案）' not in part): out.append(part)
+        else: out.append(part.replace('(案)', '<span class="an">(案)</span>').replace('（案）', '<span class="an">（案）</span>'))
+    return head + re.sub(r'\x00(\d+)\x00', lambda m: keep[int(m.group(1))], ''.join(out))
+
+# 新しい型（v2）だけで足す言葉（2026/11/30 聞き取りの通し：「水まわりの修理」に屋根の写真が入った。今あるお店（classic）の写真の当て方は変えない）
+V2_PHOTO_WORDS = {'水まわり': ['bath', 'sink', 'mizu', 'water'], '屋根': ['yane'], '瓦': ['kawara'], '障子': ['shoji', 'washitsu'], '外壁': ['gaiheki']}
+
+def menu_tokens(m, v2=False):
     """メニュー1つの手がかり：(種類, 英字) の集まり。stock（設定で指定）＞ id ＞ 名前の言葉"""
     toks = set()
     if m.get('stock'): toks.add(('stock', str(m['stock']).lower()))
     mid = str(m.get('id') or '').lower()
     if len(mid) >= 3: toks.add(('id', mid))
     name = str(m.get('name') or '')
-    for jp, ens in PHOTO_WORDS.items():
+    for jp, ens in list(PHOTO_WORDS.items()) + (list(V2_PHOTO_WORDS.items()) if v2 else []):
         if jp in name: toks.update(('word', w) for w in ens)
     return toks
 
@@ -2105,7 +2143,7 @@ def menu_folder(m, folders):
     if not sc or sc[0][0] < 2 or (len(sc) > 1 and sc[1][0] == sc[0][0]): return None
     return sc[0][1]
 
-def match_menus(menus, photos, folder_of=None):
+def match_menus(menus, photos, folder_of=None, v2=False):
     """メニューと素材を、名前の手がかりが合う組から当てる（stock 5点・id 3点・言葉 2点）。手がかりの無いメニューは残りを順に（景色→人の気配）。
     返り：[(menu, (name, path)), …]（メニューの順）。写真が足りなければ足りない分は入らない"""
     pairs = []
@@ -2115,7 +2153,7 @@ def match_menus(menus, photos, folder_of=None):
     for i, m in enumerate(menus):
         for j, (n, _) in enumerate(photos):
             nl = n.lower(); s = 0
-            for kind, t in menu_tokens(m):
+            for kind, t in menu_tokens(m, v2):
                 if t in nl: s += {'stock': 5, 'id': 3, 'word': 2}[kind]
             if aff.get(i) and folder_of.get(n) == aff[i]: s += 4
             if s: pairs.append((s, i, j))
@@ -2126,6 +2164,12 @@ def match_menus(menus, photos, folder_of=None):
         got[i] = j; used.add(j)
     is_object = lambda n: any(k in n.lower() for k in OBJECT_WORDS)  # 物撮り（瓶・道具・棚）は、手がかりの無いカードには最後に回す（ネイル5周目）
     rest = [j for j in range(len(photos)) if j not in used and not is_object(photos[j][0])] + [j for j in range(len(photos)) if j not in used and is_object(photos[j][0])]
+    if v2:  # 新しい型：手がかりの無いカードには、ほかの物の名前が付いた写真（roof・yane など）を後に回す（2026/11/30「水まわりの修理」に屋根の写真）。
+        # フォルダの半分以上に付く言葉（shuzen など業種の頭の字）は「ほかの物の名前」に数えない
+        allw = [w for ens in list(PHOTO_WORDS.values()) + list(V2_PHOTO_WORDS.values()) for w in ens]
+        wide = {w for w in allw if sum(w in n.lower() for n, _ in photos) * 2 >= max(1, len(photos))}
+        named = lambda j: any(w in photos[j][0].lower() for w in allw if w not in wide)
+        rest = [j for j in rest if not named(j)] + [j for j in rest if named(j)]
     out = []
     for i, m in enumerate(menus):
         if i in got: out.append((m, photos[got[i]], '名前の手がかり'))
@@ -2341,7 +2385,7 @@ def fill_photos(c, outdir):
     avail = [p for p in rest if p[0] not in reserved]
     while len(avail) < len(need_menus) and pairs:
         pr = pairs.pop(); reserved -= set(n for n, _ in pr); avail = [p for p in rest if p[0] not in reserved]
-    assign = match_menus(need_menus, avail, folder_of if len(gys) > 1 else None)  # 仕事・メニューの名前に合う素材から（2026/11/22 ⑥-2 ネイル2周目）
+    assign = match_menus(need_menus, avail, folder_of if len(gys) > 1 else None, page_style(c) == 'v2')  # 仕事・メニューの名前に合う素材から（2026/11/22 ⑥-2 ネイル2周目）
     for m, src, how in assign:
         r = (m.get('w') / m.get('h')) if (m.get('w') and m.get('h')) else 4 / 3
         put(m, src, 'メニュー「' + m['name'] + '」' + ('' if how == '順' else '（' + how + '）'), m['name'], r)
@@ -2531,6 +2575,7 @@ def main():
         s, n = wbr.add_wbr(s); print(f'文の折り返し：{n}か所')
     except SystemExit:
         print('⚠️ budoux がないので文の折り返しを入れていません（pip3 install budoux）')
+    if page_style(c) == 'v2': s = small_an(s)
     p = os.path.join(outdir, 'index.html')
     if os.path.exists(p): shutil.copy(p, os.path.join(outdir, 'index.old.html'))
     open(p, 'w', encoding='utf-8').write(s)
