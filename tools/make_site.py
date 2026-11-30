@@ -80,6 +80,10 @@ colore で作った「最初から入れる UI/UX の標準」（決定事項）
   白いカード＋影と丸い目次をやめる・段を詰めて短く）。見出しは "font_heading": "gothic"（細いゴシック）／"hand"（手書き風）で選べる（手書き風は既定にしない）。
   書かない・"classic" は今までの見た目のまま（1 字も変わらない）。新しく作るお店は "style": "v2" が標準（2026/11/26 本人 11:27）：新しいお店の site.json を作る道具
   （form_to_site.py・しさくんの取り込み fetch_honban.py）が "style": "v2" を書く。make_site の書かないときの見た目は classic のまま（今あるお店の site.json を変えずに守るため）。くわしくは STYLES・V2_CSS の上の注・検査は tools/test_make_site_style_v2.py
+飲食のお店（2026/11/30 想永の通し。新しい型 v2 の飲食だけ。"業種"・kind がカフェ・居酒屋・パン屋・バーなど）：メニューのカードに「〜で相談」を出さない（"menu_ask": true で出す）・
+  電話か LINE があればフォームを出さない（"food_form": true で出す）・フォームは「ご予約・貸し切りのお問い合わせ」（ご用件・ご希望の日にち・人数）・入口がフォームだけなら見出しは「ご予約・お問い合わせ」。
+  "inshoku": false でこの出し方を切る。classic のお店は今までと 1 字も同じ
+素材写真：_素材写真/素材一覧.md の最後の欄が「使わない」で始まる写真（実在の看板・外国の文字など）は使わない（2026/11/30。check_site も ❌）
 電話の欄の文（2026/11/25）：tel_note を書かなければ業種で決まる（サロン系＝施術中は…／飲食＝混み合う時間は…／工事・造園＝作業で外に出ていて…／それ以外＝作業中は…）。TEL_NOTES
 空の段（2026/11/28 聞き取りの道具の直し B5）：menus も price_table も無ければ「メニュー・料金」の段・目次・下の帯の「メニュー」・404 の「メニューを見る」を出さない。faq が無ければ「よくある質問」の段とその横の写真を出さない
 連絡の入口（2026/11/21・⑥-2 1周目）：ご予約・ご相談の欄には、設定にある入口（tel・line_url・parts の form・form_url・dm_url・reserve_url）だけを出す。
@@ -209,6 +213,11 @@ def build(c):
     P = parts_conf(c)  # 入れる部品（"parts"）。{} なら部品なし
     a1 = c.get('photo_style') == 'a1'  # 写真の見せ方を A1（手本）に寄せる（2026/11/24 おしゃれの基準③。付けなければ今までと同じ出力）
     W = reserve_words(c)  # 予約・相談の言葉（介護系は「見学・体験・ご相談」。2026/11/22）
+    food = inshoku_mode(c)  # 飲食の出し方（新しい型の飲食だけ。2026/11/30 想永の通し）
+    if food: W = dict(W, form_btn='ご予約・<wbr>お問い合わせ', form_bar='ご予約')  # フォームのボタンは「フォームで送る」でなく用件の言葉で
+    rsv_title = c.get('reserve_title', W['title'])
+    # 飲食で入口がフォームだけのとき、見出し「ご予約」の中身がフォームになる（2026/11/30 想永の通し②）→「ご予約・お問い合わせ」に
+    if food and 'form' in P and not (has_rsv or has_line or dm or tel) and rsv_title == 'ご予約': rsv_title = 'ご予約・お問い合わせ'
 
     # ---------- 予約・相談の入口（いま使えるものを先に） ----------
     first_btns = []
@@ -241,7 +250,7 @@ def build(c):
     if 'calc' in P: secs.append(('calc', P['calc'].get('title', '料金の目安')))
     if 'cases' in P: secs.append(('cases', P['cases'].get('title', '施工例')))
     if c.get('flow'): secs.append(('flow', c.get('flow_title', 'ご依頼の流れ')))
-    secs += [('reserve', c.get('reserve_title', W['title'])), ('access', c.get('info_title', '店舗情報'))] + ([('faq', 'よくある質問')] if has_faq else [])
+    secs += [('reserve', rsv_title), ('access', c.get('info_title', '店舗情報'))] + ([('faq', 'よくある質問')] if has_faq else [])
     if c.get('greeting'): secs.insert(0, ('greeting', 'ごあいさつ'))
     def _ins(before, item):  # 追加の部品をメニューの順番のよい所に入れる
         for n, (k, _v) in enumerate(secs):
@@ -372,6 +381,7 @@ def build(c):
             elif k == 'dm': ask = f'<a class="ask-line dm" {ext(dm)}>{IG_ICON}<span class="nw">インスタのDMで相談</span></a>'
             elif k == 'reserve': ask = f'<a class="ask-line tel go" {ext(c["reserve_url"])}><span class="nw">{W["ask_rsv"]}</span></a>'
             elif k == 'form': ask = f'<a class="ask-line tel go" href="#form"><span class="nw">{W["ask_form"]}</span></a>' if 'form' in P else f'<a class="ask-line tel go" {ext(c["form_url"])}><span class="nw">{W["ask_form"]}</span></a>'
+        if food and c.get('menu_ask') is not True: ask = ''  # 飲食はメニューごとに相談しない（2026/11/30 想永の通し①）。出すなら "menu_ask": true
         cards.append(f'''
         <article class="card" id="m-{e(m["id"])}">
           {img}
@@ -457,12 +467,12 @@ def build(c):
     if v2 and 'form' in P: ways = [w for w in ways if 'href="#form"' not in w] or ways  # 新しい型：フォームはすぐ下に出るので、同じ欄の「フォーム」の箱は出さない（ページを短く）
     if not ways: sys.exit('⚠️ 止めました：連絡の入口（tel・line_url・form・dm_url・reserve_url）が設定に1つもありません（「準備中」の欄は作りません。2026/11/21 ⑥-2）')
     rules = ''.join(f'<li>{e(x)}</li>' for x in c.get('rules', []))
-    ctx = dict(c=c, P=P, I=I, has_line=has_line, tel=tel, tel_d=tel_d, name=name, short=short)
+    ctx = dict(c=c, P=P, I=I, has_line=has_line, tel=tel, tel_d=tel_d, name=name, short=short, food=food)
     rp = sec_photo('reserve', 'sec-bg')
     reserve_html = f'''
   <section id="reserve" class="sec reserve dark{' has-bg' if rp else ''}">{rp}
     <div class="wrap">
-      <div class="sec-head center"><i>{I()}contact</i><h2>{e(c.get("reserve_title", W["title"]))}</h2></div>
+      <div class="sec-head center"><i>{I()}contact</i><h2>{e(rsv_title)}</h2></div>
       {f'<p class="muted center" style="margin-bottom:40px">{e(c.get("reserve_lead") or W["lead"])}</p>' if (c.get("reserve_lead") or W["lead"]) else ''}
       <div class="ways n{len(ways)}">{''.join(ways)}</div>
       {f'<div class="rules"><h4>{e(c.get("rules_title","ご予約について"))}</h4><ul>{rules}</ul></div>' if rules else ''}{part_form(ctx)}
@@ -657,7 +667,7 @@ def build(c):
 <header class="head">
   <div class="wrap">
     <a href="#top" class="brand" aria-label="{e(short)} トップへ">{f'<img src="{e(c["logo"])}" alt="{e(short)}" width="46" height="46">' if c.get('logo') else ''}<span class="bn">{e(short)}</span>{f'<span class="bk">{e(c["kind"])}</span>' if c.get('kind') else ''}</a>
-    <nav class="nav" id="gnav" aria-label="ページ内">{nav}<a href="#reserve" class="rsv">{e(c.get("nav_cta","ご相談"))}</a></nav>
+    <nav class="nav" id="gnav" aria-label="ページ内">{nav}<a href="#reserve" class="rsv">{e(c.get("nav_cta", "ご予約" if food else "ご相談"))}</a></nav>
     <button type="button" class="menubtn" aria-expanded="false" aria-controls="gnav"><i aria-hidden="true"></i>メニュー</button>
   </div>
 </header>
@@ -1051,6 +1061,19 @@ TEL_NOTES = [
     (('居酒屋', 'カフェ', 'パン屋', 'バー', '飲食', '食堂', 'レストラン', '料理'), '混み合う時間は電話に出られないことがあります。折り返しご連絡いたします。'),
     (('造園', '工務店', '工事', '電気水道', '設備', 'リフォーム', '修繕', '伐採', '草刈り', '塗装', '外構'), '作業で外に出ていて、電話に出られないことがあります。折り返しご連絡いたします。'),
 ]
+FOOD_WORDS = ('居酒屋', 'カフェ', 'パン屋', 'バー', '飲食', '食堂', 'レストラン', '料理')  # 飲食の言葉（TEL_NOTES の飲食の行と同じ。並びに頼らない）
+def is_inshoku(c):
+    """飲食のお店か（2026/11/30 想永の通し）。"業種" の主（先）→ なければ kind の言葉 → schema_type が Restaurant。「バーバー」（床屋）は飲食にしない"""
+    hit = lambda t: any(w in t for w in FOOD_WORDS) and 'バーバー' not in t
+    gys = gyoushu_list(c)
+    if gys: return hit(gys[0])
+    return hit(str(c.get('kind') or '')) or c.get('schema_type') == 'Restaurant'
+
+def inshoku_mode(c):
+    """飲食の出し方（メニューごとの「〜で相談」を出さない・フォームは予約・貸し切りのお問い合わせ）を使うか。新しい型（v2）の飲食のお店だけ。
+    "inshoku": false で切る（classic のお店は今までと 1 字も同じ）"""
+    return c.get('inshoku', True) is not False and (c.get('style') or 'classic') == 'v2' and is_inshoku(c)
+
 def tel_note_default(c):
     for gy in gyoushu_list(c):  # 先に "業種"（素材写真のフォルダ名）だけで決める。並びなら先（主）から（2026/11/25 夜 箱31）
         for words, note in TEL_NOTES:
@@ -1605,6 +1628,9 @@ def parts_conf(c):
         if tk.get('disclose') and not str(tk.get('email') or '').strip():
             sys.exit('❌ shop：tokushoho.disclose が true のときは、連絡先のメール（tokushoho.email）が要ります')
     parts_extra.validate(P, c)  # 追加の部品の中身を調べる（足りないものは外す）
+    # 飲食のお店（新しい型）：電話か LINE があれば、フォームは出さない（2026/11/30 想永の通し②。予約・貸し切りは電話か LINE で受ける）。"food_form": true で出す
+    if 'form' in P and inshoku_mode(c) and (c.get('tel') or c.get('line_url')) and c.get('food_form') is not True:
+        print('ℹ️ 飲食のお店で電話か LINE があるので、フォームは出しません（出すなら "food_form": true）'); del P['form']
     c['_P'] = P
     return P
 
@@ -1734,7 +1760,13 @@ def part_form(x):
     p = x['P'].get('form')
     if p is None: return ''
     c, has_line, tel, name = x['c'], x['has_line'], x['tel'], x['name']
-    topics = p.get('topics') or [m['name'] for m in c.get('menus', [])] + ['そのほか']
+    food = x.get('food')  # 飲食（新しい型）：メニューの相談でなく「ご予約・貸し切りのお問い合わせ」（2026/11/30 想永の通し②）
+    topics = p.get('topics') or (['ご予約', '貸し切り', 'そのほか'] if food else [m['name'] for m in c.get('menus', [])] + ['そのほか'])
+    t_legend = p.get('topics_title') or ('ご用件' if food else 'ご相談の内容')
+    f_title = p['title'] if 'title' in p else ('ご予約・貸し切りのお問い合わせ' if food else 'ご相談フォーム')
+    f_lead = p['lead'] if 'lead' in p else ('ご予約・貸し切りのご相談を受け付けています。こちらから折り返しご連絡します。' if food else '選んで送るだけで大丈夫です。文を考えなくても、こちらからうかがいます。')
+    people = p.get('people') or ['1〜2人', '3〜5人', '6〜10人', '11人以上']
+
     reply = p.get('reply')
     if reply is None: reply = (['電話'] if tel else []) + (['LINE'] if has_line else []) + ['メール']
     times = p.get('times') or ['午前（〜12時）', '午後（12〜17時）', '夕方以降（17時〜）', 'いつでも']
@@ -1743,24 +1775,26 @@ def part_form(x):
         for v in vals:  # 最初は何も選ばれていない状態（radio も。2026/10/9 決定）
             out.append(f'<label class="chip"><input type="{kind}" name="{e(nm)}" value="{e(v)}"><span>{e(v)}</span></label>')
         return '<div class="chips">' + ''.join(out) + '</div>'
+    food_rows = ('\n          <label class="f-row"><span>ご希望の日にちと時間<span class="opt-label">なくても可</span></span><input name="ご希望の日にちと時間" placeholder="例：12月5日（土）18時ごろ"></label>'
+                 '\n          <fieldset><legend>人数</legend>' + chips('人数', people, 'radio') + '</fieldset>') if food else ''  # 飲食だけ（ほかのお店の出力は今までと同じ）
     endpoint = p.get('endpoint') or ''
     if not endpoint: print('⚠️ form：送り先（endpoint。Formspree の URL）がまだありません。送るボタンを押すと「準備中」と出ます')
     return f'''
       <div class="formbox" id="form">
-        <div class="form-top"><span>{e(p.get("title", "ご相談フォーム"))}</span><span class="form-sub">{e(p.get("sub", "選んで送るだけ"))}</span></div>
+        <div class="form-top"><span>{e(f_title)}</span><span class="form-sub">{e(p.get("sub", "選んで送るだけ"))}</span></div>
         <form id="cform" action="{e(endpoint)}" method="POST" data-endpoint="{e(endpoint)}">
-          <p class="form-lead">{e(p.get("lead", "選んで送るだけで大丈夫です。文を考えなくても、こちらからうかがいます。"))}</p>
+          <p class="form-lead">{e(f_lead)}</p>
           <label class="f-row"><span>お名前<span class="req">必須</span></span><input name="お名前" required autocomplete="name"></label>
           <label class="f-row"><span>ご連絡先（電話番号かメール）<span class="req">必須</span></span><input name="ご連絡先" required autocomplete="tel" placeholder="例：090-0000-0000"></label>
-          <fieldset><legend>ご相談の内容<span class="opt-label">いくつでも</span></legend>{chips('ご相談の内容', topics, 'checkbox')}</fieldset>
+          <fieldset><legend>{e(t_legend)}<span class="opt-label">いくつでも</span></legend>{chips(t_legend, topics, 'checkbox')}</fieldset>{food_rows}
           <fieldset><legend>ご希望の連絡方法</legend>{chips('ご希望の連絡方法', reply, 'radio')}</fieldset>
           <fieldset><legend>連絡がつきやすい時間<span class="opt-label">いくつでも</span></legend>{chips('連絡がつきやすい時間', times, 'checkbox')}</fieldset>
           <label class="f-row"><span>ほかに伝えたいこと<span class="opt-label">なくても可</span></span><textarea name="ほかに伝えたいこと" placeholder="なければ空のままで大丈夫です"></textarea></label>
-          <input type="hidden" name="_subject" value="【{e(name)}】ホームページからのお問い合わせ">
+          <input type="hidden" name="_subject" value="【{e(name)}】ホームページからの{'ご予約・' if food else ''}お問い合わせ">
           <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" class="gotcha">
           <button class="btn btn-main" type="submit">この<wbr>内容で<wbr>送る</button>
           <p class="formnote" id="formnote" role="status">{e(p.get("note", "送信後、こちらから折り返しご連絡します。"))}</p>
-          <p class="formnote">いただいた内容は、ご相談への返事のためだけに使います。</p>
+          <p class="formnote">いただいた内容は、{'お問い合わせ' if food else 'ご相談'}への返事のためだけに使います。</p>
         </form>
       </div>'''
 
@@ -2178,6 +2212,21 @@ def match_menus(menus, photos, folder_of=None, v2=False):
 
 STOCK_USED = set()  # この1回の作成で使った素材の元の名前（fill_photos と fill_a1 で共有。同じ素材を別の名前（sec-about.jpg と band-3.jpg など）で 2 回使わないため。2026/11/24 想永 05:41）
 
+def stock_banned(cells):
+    """素材一覧.md の1行（| で分けた欄）が「使わない」写真か。最後の欄（使った所）が「使わない」で始まる／名前の注釈に「使わない」がある"""
+    return cells[-1].startswith('使わない') or '使わない' in cells[0]
+
+def stock_banned_names():
+    """素材一覧.md で「使わない」とした写真のファイル名の集まり（check_site が使う。2026/11/30 想永の通し③）"""
+    lst = os.path.join(STOCK_ROOT, '素材一覧.md')
+    if not os.path.exists(lst): return set()
+    out = set()
+    for line in open(lst, encoding='utf-8'):
+        cells = [x.strip() for x in line.strip().strip('|').split('|')]
+        if len(cells) >= 4 and '/' in cells[0] and stock_banned(cells):
+            out.add(os.path.basename(cells[0].split('（')[0].split('(')[0].strip()))
+    return out
+
 def stock_photos(gyoushu):
     """業種のフォルダの写真を、_素材写真/素材一覧.md に載っている順に返す（利用条件が「商用可・表記不要」で、ファイルが実際にあるものだけ）。
     返り：[(ファイル名, フルパス), …]。一覧が無ければ []（一覧に無い写真は、フォルダにあっても使わない）"""
@@ -2188,6 +2237,7 @@ def stock_photos(gyoushu):
         cells = [x.strip() for x in line.strip().strip('|').split('|')]
         if len(cells) < 4 or not cells[0].startswith(gyoushu + '/'): continue
         if '商用可' not in cells[3] or '表記不要' not in cells[3]: continue
+        if stock_banned(cells): continue  # 一覧で「使わない」とした写真（実在の看板・外国の文字など）は使わない（2026/11/30 想永の通し③。前は読んでいなかった）
         rel = cells[0].split('（')[0].split('(')[0].strip()  # 「ネイル/nail4.jpg（薄紫の背景に…）」のような注釈つきも読む（2026/11/22）
         p = os.path.join(STOCK_ROOT, rel)
         if os.path.exists(p): out.append((os.path.basename(rel), p))
@@ -2355,7 +2405,11 @@ def fill_photos(c, outdir):
     rest = [p for p in photos if 'hero' not in p[0].lower() and 'owner' not in p[0].lower()]  # 人物（owner）はお店の人と間違われるので使わない
     is_people = lambda n: any(k in n.lower() for k in ('hands', 'back', 'work', 'tool'))  # 人の気配（顔の出ない手元・後ろ姿）
     rest = [p for p in rest if not is_people(p[0])] + [p for p in rest if is_people(p[0])]  # カードには景色を先に。人の気配は後半の区画へ（⑥-2 4周目）
-    if need_hero and not heroes and rest: heroes, rest = rest[:1], rest[1:]
+    if need_hero and not heroes and rest:  # hero の名前の写真が無い（「使わない」で外れたときも）→ 店の外観・店内の素材を先に（お菓子の寄りの写真をトップにしない。2026/11/30 想永の通し）
+        rank = lambda n: 0 if re.search(r'(^|_)(in|room|tennai)(_|\.)', n) else (1 if re.search(r'(^|_)(ext|shop|store|gaikan)(_|\.)', n) else 2)  # 店内を先に（外観は看板の字が写りやすい）
+        place = sorted([p for p in rest if rank(p[0].lower()) < 2], key=lambda p: rank(p[0].lower()))
+        first = place[0] if place else rest[0]
+        heroes, rest = [first], [p for p in rest if p is not first]
     if (need_hero and not heroes) or len(rest) < len(need_menus):
         sys.exit(f'⚠️ 止めました（何も書きかえていません）：業種「{gy}」の写真が足りません → 要る：' + '・'.join(where) + f'（{len(where)}枚）／使える：{len(photos)}枚'
                  f'（{folder}。素材一覧.md に載っていて商用可・表記不要のものだけ。人物（owner）は数えません）。\n'

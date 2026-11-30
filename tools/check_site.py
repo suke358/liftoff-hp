@@ -514,9 +514,22 @@ def check_entries(src, root, rel):
         import json as _json; c = _json.load(open(sj, encoding='utf-8'))
     except Exception: return
     if not isinstance(c, dict) or c.get('pages'): return
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import make_site as _ms
+        food = _ms.inshoku_mode(c); banned = _ms.stock_banned_names()
+    except Exception: food, banned = False, set()
+    # ⓪-1 飲食のお店（新しい型）：メニューのカードに「〜で相談」を出さない（2026/11/30 想永の通し①。二度目を止める）
+    if food and c.get('menu_ask') is not True:  # make_site と同じ読み方（true のときだけ出す）
+        n_ask = sum(1 for card in re.findall(r'<article class="card".*?</article>', src, re.S) if 'class="ask-line' in card)
+        if n_ask: add('❌', '飲食', f'{rel}：飲食のお店のメニューのカード {n_ask} 枚に「相談」のボタンがあります（make_site.py で作り直す。出すなら設定に "menu_ask": true）')
+        else: add('✅', '飲食', f'{rel}：飲食のお店のメニューのカードに「相談」のボタンなし')
+    # ⓪-2 素材一覧.md で「使わない」とした写真（実在の看板・外国の文字など）がページに無いか（2026/11/30 想永の通し③。前は make_site が読んでいなかった）
+    used = sorted({os.path.basename(u) for u in re.findall(r'(?:src|href)="(images/[^"?#]+)"', src) + re.findall(r'url\(["\']?(images/[^"\')?#]+)', src)} & banned)
+    if used: add('❌', '素材写真', f'{rel}：素材一覧.md で「使わない」とした写真を使っています → ' + '・'.join(used) + '（写真を差しかえる。素材なら make_site.py で作り直すと外れます）')
     # ① 入口の順
     if c.get('entry_order'):
-        P = c.get('parts') or {}
+        P = dict(c.get('parts') or {})
+        if food and (c.get('tel') or c.get('line_url')) and c.get('food_form') is not True: P.pop('form', None)  # make_site と同じ（飲食は電話か LINE があればフォームなし）
         have = {'reserve': c.get('reserve_url'), 'line': c.get('line_url'), 'dm': c.get('dm_url'), 'tel': c.get('tel'), 'form': ('form' in P and P.get('form') is not False) or c.get('form_url')}
         first = next((k for k in c['entry_order'] if k in have and have[k]), None)
         if first:

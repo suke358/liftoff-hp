@@ -26,6 +26,9 @@ make_site.py の設定（site.json）の下書きと、打ち合わせで聞く�
   ・決め文句（19）も答えのままは「(案)」を付ける。「(いい感じに考えてほしい)」のような頼みのかっこ書きは文から外し、確かめたい所.md に出す（B2。check_site 19 番でも止める）
   ・お店の種類（02）から素材写真の "業種"（~/src/_素材写真/ のフォルダ名）を選ぶ。合うフォルダが無ければ make_site を動かさずに終え、確かめたい所.md に出す（B4）
   ・予約の受け方（24）・23 の答えに出てきた入口の順に "entry_order" を書く（最初のボタン・メニューのボタンの並び。B6）
+  ・電話も LINE も（ほかの入口も）無いときは make_site を動かさず「電話番号か LINE のどちらかを聞く」と出して止まる（終わりの番号 1。2026/11/30 想永の通し）
+  ・決め文句が無いときは店名をそのまま入れる（店名の前に「(案)」は付けない）。お店の種類の言葉（カフェ・美容室・ネイルサロンなど）から schema_type を選ぶ
+  ・ココナラのトークルームの答えは talk_to_csv.py で CSV にしてから読む
 """
 import sys, os, re, csv, json, time, subprocess
 
@@ -41,6 +44,22 @@ COLORS = {  # 好きな色 → (primary, primary_deep, pale)。3色ひと組
     '黄色': ('#b8860b', '#946b06', '#fbf3dc'), '緑': ('#2f7f4f', '#245f3c', '#e6f2ea'), '水色': ('#2c7fa6', '#1f6485', '#e4f1f7'),
     '青・紺': ('#2f4f8f', '#223c70', '#e6ebf5'), '紫': ('#6f4a8e', '#563871', '#efe8f4'), '茶色': ('#7a5230', '#5e3e22', '#f3ebe3'),
 }
+# お店の種類の言葉 → schema_type（SCHEMA_OF に無い答えのとき。聞き取り A5 の「カフェ」「美容室」「ネイルサロン」など。2026/11/30 想永の通し⑥）。先に当たったもの
+SCHEMA_WORDS = [(('美容室', '理容', 'ヘアサロン', 'バーバー'), 'HairSalon'), (('ネイル', 'まつげ', 'エステ', 'よもぎ'), 'BeautySalon'),
+                (('整体', '整骨', 'もみほぐし', 'マッサージ'), 'HealthAndBeautyBusiness'),
+                (('カフェ', '居酒屋', 'パン屋', 'バー', '食堂', 'レストラン', '飲食', '料理'), 'Restaurant'),
+                (('工務店', 'リフォーム', '造園', '植木', '修繕', '便利屋', '伐採', '草刈り', '電気', '水道', '整備'), 'HomeAndConstructionBusiness'),
+                (('雑貨', '小売', 'おもちゃ', '花', 'ドライフラワー', 'スポーツ用品', '直売'), 'Store')]
+
+
+def schema_of(kind):
+    """お店の種類 → (schema_type, 読みかえたか)。SCHEMA_OF にあればそれ、無ければ言葉で（無ければ LocalBusiness）"""
+    if kind in SCHEMA_OF: return SCHEMA_OF[kind], False
+    for words, st in SCHEMA_WORDS:
+        if any(w in kind for w in words): return st, True
+    return 'LocalBusiness', None
+
+
 DAY_JP = {'月': 'Mo', '火': 'Tu', '水': 'We', '木': 'Th', '金': 'Fr', '土': 'Sa', '日': 'Su'}
 DAY_KEY = {'月': 'mon', '火': 'tue', '水': 'wed', '木': 'thu', '金': 'fri', '土': 'sat', '日': 'sun'}
 DAYS = '月火水木金土日'
@@ -305,12 +324,14 @@ def convert(qs, ans):
     kind = A('02')
     if kind:
         c['kind'] = kind + ('｜' + city if city else '')
-        c['schema_type'] = SCHEMA_OF.get(kind, 'LocalBusiness')
-        if kind not in SCHEMA_OF: note['other'].append(f'業種が「その他」（{kind}）→ 見本の業種に近いものを選ぶ')
+        c['schema_type'], yomi = schema_of(kind)
+        if yomi is None: note['other'].append(f'業種が「その他」（{kind}）→ 見本の業種に近いものを選ぶ')
     gy = guess_gyoushu(kind) if kind else ''
     if gy:
         c['業種'] = gy  # 素材写真のフォルダ。make_site がトップとメニューのカードに写真を入れ、電話の欄の文も業種で選ぶ（B4・B6）
         note['photo'].append(f'素材写真：業種「{gy}」の写真を仮に入れる（_素材写真/{gy}/）→ 合っているか見る。お店の写真が届いたら差しかえ')
+        note['photo'].append('お店の写真 3 枚（外観・店内・いちばん人気のメニューや仕事の様子）をもらう → 届くまでは素材写真（「写真はイメージです」）。'
+                             '素材一覧.md で「使わない」とした写真（実在の看板・外国の文字など）は make_site が使わない（2026/11/30 想永の通し④）')
     else:
         note['other'].insert(0, f'業種「{kind or "（答えなし）"}」に合う素材写真のフォルダがない → 試作はまだ作っていません。site.json に "業種": "〇〇" を1行書いてから make_site.py を動かす'
                              '（今あるフォルダは ~/src/_素材写真/ を見る）')
@@ -436,9 +457,9 @@ def convert(qs, ans):
             note['other'].append(f'好きな色「{col}」（その他）→ 色（theme の primary）を打ち合わせで決める')
     catch, req = split_request(A('19'))
     if catch or req:
-        c['catch'] = '(案)' + (catch or name)  # 答えのままは (案) を付ける（B2。前は (案) なしで入れていた）
-        note['text'].append(('19 決め文句 → 答えをそのまま (案) で入れた。文を整える' if catch else '19 決め文句：頼みだけだった → 店名を仮に (案) で入れた。文を作る') + ('（頼み：「' + '」「'.join(req) + '」）' if req else ''))
-    else: c['catch'] = '(案)' + name; note['text'].append('19 決め文句：答えなし → 文を作る（今は店名を仮に入れた）')
+        c['catch'] = ('(案)' + catch) if catch else name  # 答えのままは (案) を付ける（B2）。店名だけのときは付けない（店名は事実。2026/11/30 想永の通し「(案)が店名の前に出る」）
+        note['text'].append(('19 決め文句 → 答えをそのまま (案) で入れた。文を整える' if catch else '19 決め文句：頼みだけだった → 店名をそのまま入れた（(案) は付けない）。文を作る') + ('（頼み：「' + '」「'.join(req) + '」）' if req else ''))
+    else: c['catch'] = name; note['text'].append('19 決め文句：答えなし → 文を作る（今は店名をそのまま入れた。店名の前に「(案)」は付けない＝2026/11/30 想永の通し）')
     who, req20 = split_request(A('20'))
     if req20: note['text'].append('20 来てほしいお客さん：頼み「' + '」「'.join(req20) + '」→ 文を作るときに')
     if who:
@@ -507,6 +528,9 @@ def convert(qs, ans):
         c['entry_order'] = eo
         note['other'].append('入口の順：' + '→'.join({'form': 'フォーム', 'tel': '電話', 'line': 'LINE', 'reserve': 'ネット予約', 'dm': 'インスタのDM'}[k] for k in eo) + '（24・23 の答えから。最初のボタンとメニューのボタンがこの順）→ 合っているか確かめる')
     if parts: c['parts'] = parts
+    if no_entry(c):  # 連絡の入口が1つも無い（2026/11/30 想永の通し③。前は make_site の「"tel"…を書いてください」で止まっていた）
+        note['conflict'].insert(0, '電話番号も LINE もありません（お客さんが連絡する入口が無い）→ 試作はまだ作っていません。お店に「電話番号」か「お店用の LINE」のどちらかを聞いて、'
+                                   'site.json の "tel" か "line_url" に書いてから make_site.py を動かす（聞き取りで「電話か LINE のどちらか」を必ず答えてもらう）')
 
     # 6. ほか
     faq = []
@@ -524,6 +548,11 @@ def convert(qs, ans):
     if A('29'): note['other'].append('29 ほかに伝えたいこと：' + A('29').replace('\n', '／'))
     if A('30') != '同意する': note['other'].append('30 同意：「同意する」になっていない → 作る前に同意をもらう')
     return c, note
+
+
+def no_entry(c):
+    """連絡の入口（電話・LINE・フォーム・インスタのDM・ネット予約）が1つも無いか（make_site が止まる形と同じ）"""
+    return not (c.get('tel') or c.get('line_url') or c.get('reserve_url') or c.get('dm_url') or c.get('form_url') or 'form' in (c.get('parts') or {}))
 
 
 def write_notes(path, qs, note, row_no, src):
@@ -563,6 +592,10 @@ def main():
     if not c.get('業種'):  # 素材写真の業種が決まらないときは、make_site を止めずに（止まる前に）ここで終える（B4）
         print('⚠️ 業種に合う素材写真のフォルダが無いので、試作はまだ作っていません → 確かめたい所.md の ⑦ の 1 行目。site.json に "業種" を書いてから make_site.py を動かす')
         print(f'\nかかった時間：{time.time() - t0:.1f} 秒'); sys.exit(0)
+    if no_entry(c):  # 電話も LINE も無い：make_site を動かさず、分かる言葉で止める（2026/11/30 想永の通し③）
+        print('⚠️ 止めました：電話番号も LINE もありません（お客さんが連絡する入口が無い）ので、試作はまだ作っていません。\n'
+              '   → お店に「電話番号」か「お店用の LINE」のどちらかを聞いて、site.json の "tel"（例 "0835-00-0000"）か "line_url" に書いてから make_site.py を動かす（確かめたい所.md の ②）')
+        print(f'\nかかった時間：{time.time() - t0:.1f} 秒'); sys.exit(1)
     print('→ make_site.py で試作を作ります'); sys.stdout.flush()
     rc = subprocess.call([sys.executable, os.path.join(HERE, 'make_site.py'), sj, outdir])
     took = time.time() - t0
