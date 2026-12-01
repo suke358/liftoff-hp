@@ -78,6 +78,23 @@ def L(v):
     return [x.strip() for x in v.split(', ') if x.strip()] if isinstance(v, str) else list(v)
 
 
+# 来てほしいお客さん → 一言の文（2026/12/01 整備の箱67。並びをそのまま lead にしない）。選んだ言葉を「〜の方」の形にそろえ、仲間ごとの結びを付ける
+WHO_WORD = {'ひとりでふらっと': 'おひとりの方', '友だち同士': 'お友だち同士', '家族連れ': 'ご家族連れ', '会社の宴会・団体': '会社の宴会・団体のお客さま',
+            '近所の常連さん': 'ご近所の方', '空き家の持ち主': '空き家をお持ちの方', '大人': '大人の方', '部活の学生と親': '部活の学生さんとご家族'}
+WHO_END = {'サロン': 'も、どうぞお気軽にお越しください。', '飲食': 'も、気軽にお立ち寄りください。', '職人・工事': 'も、お気軽にご相談ください。',
+           '小売': 'も、お気軽にお立ち寄りください。', '教室': 'も、お気軽に体験にお越しください。'}
+
+
+def who_sentence(items, g):
+    """来てほしいお客さんの並び → 一言の文（例「40〜50代の女性、子育て中の方、年配の方も、どうぞお気軽にお越しください。」）。空なら ''"""
+    w = [WHO_WORD.get(x, x) for x in items if x]
+    if not w: return ''
+    return '、'.join(w) + WHO_END.get(g, 'も、お気軽にどうぞ。')
+
+
+NTH_RX = re.compile(r'^第\s*[0-9０-９一二三四五]\s*[月火水木金土日]曜?日?$')  # 「第3火曜」：毎週の休みではない（2026/12/01 整備の箱69）
+
+
 def han(v):
     return v.translate(str.maketrans('０１２３４５６７８９，', '0123456789,')).strip()
 
@@ -150,12 +167,17 @@ def convert(a):
     if nakama:
         reasons = [other(x) for x in L(a.get('選ばれる理由'))][:3]
         k = L(a.get('経験と資格・保険'))
-        lic = [x for x in k if not x.startswith(('特になし', '経験'))]
-        if lic: reasons.append('資格・保険：' + '・'.join(lic))
+        lic = [other(x) for x in k if not x.startswith(('特になし', '経験'))]
+        lic = [x for x in lic if x]
         y = next((x[2:] for x in k if x.startswith('経験')), None)
-        if y in ('5〜10年', '10年以上'): reasons.append(f'この仕事を{y}')
+        # 経験と資格を、答えの言葉だけで1行に（2026/12/01 整備の箱71。本人 11/30「資格保険 入るかな?」→ 前置き「資格・保険：」を出さない・経験の年数も使う）
+        # 「美容師免許」があれば「美容師歴10年以上・美容師免許」、なければ「経験10年以上・二級建築士」
+        job = next((x[:-2] for x in lic if x.endswith('免許') and x[:-2].endswith('師')), '')
+        exp = ((job + '歴' + y) if job else ('経験' + y)) if y in ('5〜10年', '10年以上') else ''
+        cred = '・'.join(([exp] if exp else []) + lic)
+        if cred: reasons.append(cred)
         o['21'] = '\n'.join(reasons[:4])
-        o['20'] = '、'.join(other(x) for x in L(a.get('来てほしいお客さん')))
+        o['20'] = who_sentence([other(x) for x in L(a.get('来てほしいお客さん'))], g)
     else:
         o['21'] = '\n'.join([l.strip() for l in a.get(S3, '').splitlines() if l.strip()][:3])
     days = L(a.get('定休日'))
@@ -186,13 +208,14 @@ def convert(a):
     o['28'] = '\n'.join(s for s in fl.split('/') if s)
     w19 = a.get('店主のひとこと', OM); o['19'] = '' if w19 in (OM, None, '') else other(w19)
     ho, hc = a.get('開く時刻'), a.get('閉まる時刻')
-    odd = [d for d in days if d not in list('月火水木金土日') + ['祝日', 'なし（年中無休）']]  # 不定休など曜日でない答え
+    nth = [d for d in days if NTH_RX.match(d)]  # 「第3火曜」は毎週の休みではないので、曜日の並びはそのまま作り、後ろに書く（整備の箱69）
+    odd = [d for d in days if d not in list('月火水木金土日') + ['祝日', 'なし（年中無休）'] and d not in nth]  # 不定休など曜日でない答え
     if ho and hc and ho not in (OM, '予約の時間だけ') and hc != OM and '曜日' not in hc and '中休み' not in hc and odd:
         o['06'] = f'{other(ho)}〜{other(hc)}'; memo.append(f'営業時間:定休日が「{"・".join(odd)}」→ 開いている曜日を打ち合わせで聞く')
     elif ho and hc and ho not in (OM, '予約の時間だけ') and hc != OM and '曜日' not in hc and '中休み' not in hc:
         op = [d for d in '月火水木金土日' if d not in days]
         lab = '毎日' if len(op) == 7 else (op[0] + '〜' + op[-1] if '月火水木金土日'.find(''.join(op)) >= 0 and len(op) > 2 else '・'.join(op))
-        o['06'] = f'{lab} {other(ho)}〜{other(hc)}'
+        o['06'] = f'{lab} {other(ho)}〜{other(hc)}' + (f'（{"・".join(nth)}はお休み）' if nth else '')
     else: memo.append('営業時間:答えなし → 打ち合わせで聞く')
     send = L(a.get('LINEで送るもの'))
     photo = [x for x in send if x.startswith('お店の写真')]

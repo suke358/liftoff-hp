@@ -46,7 +46,7 @@ check('id="form"' in s, '2 "food_form": true なら出す')
 s, _ = build(dict(base, tel='0835-00-0000'))
 check(any('ask-line' in x for x in cards(s)) and 'ご相談フォーム' in s, '3 classic の飲食は今までどおり（カードの相談・ご相談フォーム）')
 s, _ = build(dict(base, style='v2', kind='ネイルサロン｜防府市', 業種='ネイル', tel='0835-00-0000'))
-check(any('ask-line' in x for x in cards(s)) and 'ご相談フォーム' in s, '3 v2 のサロンは今までどおり')
+check(any('ask-line' in x for x in cards(s)) and 'ご予約フォーム' in s and 'ご相談フォーム' not in s, '3 v2 のサロンはカードの入口を残し、フォームは「ご予約フォーム」（2026/12/01 整備の箱66）')
 check(not ms.is_inshoku({'kind': 'バーバー｜防府市'}) and ms.is_inshoku({'業種': '居酒屋'}), '3 バーバー（床屋）は飲食にしない')
 # 5
 d = tempfile.mkdtemp(prefix='fts_')

@@ -215,6 +215,10 @@ def build(c):
     W = reserve_words(c)  # 予約・相談の言葉（介護系は「見学・体験・ご相談」。2026/11/22）
     food = inshoku_mode(c)  # 飲食の出し方（新しい型の飲食だけ。2026/11/30 想永の通し）
     if food: W = dict(W, form_btn='ご予約・<wbr>お問い合わせ', form_bar='ご予約')  # フォームのボタンは「フォームで送る」でなく用件の言葉で
+    salon = salon_mode(c)  # サロン（美容室・ネイル・まつげ・エステ・整体など）の予約の言葉（新しい型だけ。2026/12/01 整備の箱66）
+    if salon:
+        W = dict(W, **SALON_WORDS)
+        if 'flow_title' not in c: c['flow_title'] = 'ご来店の流れ'  # 「ご依頼の流れ」でなく（メモリの中だけ。site.json は書きかえない）
     rsv_title = c.get('reserve_title', W['title'])
     # 飲食で入口がフォームだけのとき、見出し「ご予約」の中身がフォームになる（2026/11/30 想永の通し②）→「ご予約・お問い合わせ」に
     if food and 'form' in P and not (has_rsv or has_line or dm or tel) and rsv_title == 'ご予約': rsv_title = 'ご予約・お問い合わせ'
@@ -279,6 +283,15 @@ def build(c):
     ov = bool(hero.get('image')) and not hero.get('banner') and not c.get('layout') and c.get('hero_overlay', True)
     if a1 and hero.get('image') and not hero.get('banner'): ov = True  # A1 の見せ方：素材が無くても写真を画面いっぱいに（型があっても）
     if v2 and hero.get('image') and not hero.get('banner'): ov = True  # 新しい型：最初の画面はお店の写真を幅いっぱい・角丸なし（A1 の後ろの素材と白い枠の写真は使わない）
+    # トップの写真2枚（2026/12/01 整備の箱65・HP制作の点数表 B3「トップに写真が2枚」。本人 12/1 16:00 の直し）：新しい型の重ねる形で hero.sub に写真があるとき、"hero_sub" で見せ方を選ぶ。
+    #   "slide"＝時間で切り替わる（requestAnimationFrame。動きを減らす設定の人は1枚目のまま）／"narabi"＝広い画面は横に2枚・スマホは縦に2枚／true は "narabi"／false・書かない＝1枚（今あるお店は変わらない）
+    #   小さい写真を斜めに重ねる形は、本人 12/1 15:58「意図と違う。これならない方がいい」でやめた（斜めはメニュー料金の写真の形2。トップには使わない）
+    hsub = hero.get('sub') if isinstance(hero.get('sub'), dict) else {}
+    two = hero_two(c)
+    two = two if (two and v2 and ov and hsub.get('image')) else ''
+    if two:
+        hero_vis = (f'<figure class="poster two {two}"><img class="p1" src="{e(hero["image"])}" alt="{e(hero.get("alt","イメージ"))}" width="{hero.get("w",1600)}" height="{hero.get("h",1000)}" fetchpriority="high">'
+                    f'<img class="p2" src="{e(hsub["image"])}" alt="{e(hsub.get("alt", "イメージ"))}" width="{hsub.get("w", 1200)}" height="{hsub.get("h", 900)}"></figure>')
     addr_html = f'<p class="addr">{PIN}<span>{e(c.get("area") or c.get("address",""))}</span></p>' if (c.get("area") or c.get("address")) else ''
     if a1 and not v2 and hero.get('image') and not hero.get('banner') and (hero.get('bg') or {}).get('image'):
         # A1 の見せ方 6（素材の後ろ（hero.bg）が無いときは、下の重ねる型＝お店の写真を画面いっぱいに。濃い地に写真 1 枚の形にはしない。秋 04:54 の直し）（2026/11/24 おしゃれの基準③・壊し役 3）：1画面目＝お店の写真（hero.image）が主役で大きく前、素材（hero.bg。source:stock で札）は後ろの雰囲気。文字は一言と小見出しとボタンだけ。重ねは囲み（stage）の中で切る
@@ -303,7 +316,7 @@ def build(c):
   </section>'''
     elif ov:
         hero_html = f'''
-  <section class="hero ov{hb_cls}">
+  <section class="hero ov{hb_cls}{' two' if two else ''}">
     {hb_html}<div class="wrap">
       {hero_vis}
       <div class="hero-info hero-over">
@@ -467,7 +480,7 @@ def build(c):
     if v2 and 'form' in P: ways = [w for w in ways if 'href="#form"' not in w] or ways  # 新しい型：フォームはすぐ下に出るので、同じ欄の「フォーム」の箱は出さない（ページを短く）
     if not ways: sys.exit('⚠️ 止めました：連絡の入口（tel・line_url・form・dm_url・reserve_url）が設定に1つもありません（「準備中」の欄は作りません。2026/11/21 ⑥-2）')
     rules = ''.join(f'<li>{e(x)}</li>' for x in c.get('rules', []))
-    ctx = dict(c=c, P=P, I=I, has_line=has_line, tel=tel, tel_d=tel_d, name=name, short=short, food=food)
+    ctx = dict(c=c, P=P, I=I, has_line=has_line, tel=tel, tel_d=tel_d, name=name, short=short, food=food, salon=salon)
     rp = sec_photo('reserve', 'sec-bg')
     reserve_html = f'''
   <section id="reserve" class="sec reserve dark{' has-bg' if rp else ''}">{rp}
@@ -620,9 +633,11 @@ def build(c):
         pk = [k for k in PART_ORDER if k in P]
         if 'events' in P and 'notice' not in pk: pk.insert(0, 'notice')  # events が最上部に出す「次のライブ」の帯は notice の見た目を使う（最後のテスト・バー 2026/11/22）
         css += '\n' + PARTS_CSS['common'] + ''.join('\n' + PARTS_CSS[k] for k in pk)
+    if two: css += '\n' + HERO_TWO_CSS  # トップの写真2枚（整備の箱65・本人 12/1 16:00）
     if v2: css += '\n' + V2_CSS  # 新しい型の上書き（いちばん最後。部品の白いカード・丸い札・角丸もここで外す）
     js = JS
     if v2: js += '\n' + V2_JS  # 新しい型：最初の画面が見えている間は下の帯を隠す（2026/11/30）
+    if two == 'slide': js += '\n' + HERO_SLIDE_JS  # トップの写真2枚を時間で切り替える（本人 12/1 16:00）
     if P: js += ''.join('\n' + PARTS_JS[k] for k in PART_ORDER if k in P and k in PARTS_JS)
     if v2: head_font = heading_font(c)[0]  # 新しい型：見出しは明朝が基本（"font_heading": "gothic"＝細いゴシック・"hand"＝手書き風）。今の "font" は本文の見出し以外に使わない
     for k, v in t.items(): css = css.replace('{{' + k + '}}', v)
@@ -667,7 +682,7 @@ def build(c):
 <header class="head">
   <div class="wrap">
     <a href="#top" class="brand" aria-label="{e(short)} トップへ">{f'<img src="{e(c["logo"])}" alt="{e(short)}" width="46" height="46">' if c.get('logo') else ''}<span class="bn">{e(short)}</span>{f'<span class="bk">{e(c["kind"])}</span>' if c.get('kind') else ''}</a>
-    <nav class="nav" id="gnav" aria-label="ページ内">{nav}<a href="#reserve" class="rsv">{e(c.get("nav_cta", "ご予約" if food else "ご相談"))}</a></nav>
+    <nav class="nav" id="gnav" aria-label="ページ内">{nav}<a href="#reserve" class="rsv">{e(c.get("nav_cta", "ご予約" if (food or salon) else "ご相談"))}</a></nav>
     <button type="button" class="menubtn" aria-expanded="false" aria-controls="gnav"><i aria-hidden="true"></i>メニュー</button>
   </div>
 </header>
@@ -1069,6 +1084,23 @@ def is_inshoku(c):
     if gys: return hit(gys[0])
     return hit(str(c.get('kind') or '')) or c.get('schema_type') == 'Restaurant'
 
+SALON_WORDS_IN = ('美容室', '理容', 'ヘアサロン', 'ネイル', 'まつげ', 'エステ', 'よもぎ', '整体', 'もみほぐし', 'マッサージ', 'サロン')
+SALON_SCHEMA = ('HairSalon', 'BeautySalon', 'HealthAndBeautyBusiness', 'NailSalon', 'DaySpa')
+# サロンの予約の言葉（2026/12/01 整備の箱66・HP制作の点数表 B1「美容室・サロン＝ご予約・メニュー・料金」。「フォームで相談する」「ご相談フォーム」「ご依頼の流れ」にしない）
+SALON_WORDS = dict(ask_form='フォームで予約する', ask_tel='電話で予約する', ask_line='この{word}を<wbr>LINEで予約', line_btn='LINEで<wbr>予約する', line_bar='LINEで予約',
+                   form_btn='フォームで<wbr>予約する', form_bar='ご予約', ask_btn='ご予約', title='ご予約')
+def is_salon(c):
+    """サロンのお店か（2026/12/01 整備の箱66）。"業種" の主（先）→ なければ kind の言葉 → schema_type。飲食・介護はサロンにしない"""
+    if is_kaigo(c) or is_inshoku(c): return False
+    hit = lambda t: any(w in t for w in SALON_WORDS_IN)
+    gys = gyoushu_list(c)
+    if gys: return hit(gys[0])
+    return hit(str(c.get('kind') or '')) or c.get('schema_type') in SALON_SCHEMA
+
+def salon_mode(c):
+    """サロンの予約の言葉を使うか。新しい型（v2）のサロンだけ。"salon": false で切る（classic のお店は今までと 1 字も同じ）"""
+    return c.get('salon', True) is not False and (c.get('style') or 'classic') == 'v2' and is_salon(c)
+
 def inshoku_mode(c):
     """飲食の出し方（メニューごとの「〜で相談」を出さない・フォームは予約・貸し切りのお問い合わせ）を使うか。新しい型（v2）の飲食のお店だけ。
     "inshoku": false で切る（classic のお店は今までと 1 字も同じ）"""
@@ -1343,6 +1375,47 @@ h1,h2,h3{font-weight:500}
 '''
 
 # 重ねる型（2026/11/22 ⑥-2 ネイル1周目。AI が「最初の画面に写真と文字の重ねが無い」と毎回書いた分）。OV_〜 は build で 暗い／明るい上の部分に合わせて置きかえる
+def hero_two(c):
+    '''トップの写真2枚の見せ方（"hero_sub"）：'slide'・'narabi'・''（1枚）。true は 'narabi'（2026/12/01 本人 16:00）'''
+    v = c.get('hero_sub')
+    if v is True: return 'narabi'
+    return v if v in ('slide', 'narabi') else ''
+
+HERO_TWO_CSS = r'''/* トップの写真2枚（2026/12/01 整備の箱65・本人 16:00）：.narabi＝広い画面は横に2枚・スマホは縦に2枚／.slide＝時間で切り替わる（JS は HERO_SLIDE_JS）。
+   上の端の影は黒に（店名・メニューの白い字が白い壁の写真の上でも読めるように。本人 12/1：「ヘアサロン こはる」が薄い） */
+.hero.ov .poster.two::before{content:"";position:absolute;top:0;left:0;right:0;height:180px;z-index:1;background:-webkit-linear-gradient(top,rgba(0,0,0,.55),rgba(0,0,0,0));background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,0));pointer-events:none}
+.hero.ov .poster.narabi .p1{width:50%;border-right:3px solid #fff}
+.hero.ov .poster.narabi .p2{left:50%;width:50%}
+.hero.ov .poster.narabi .p1 + .img-note{top:96px;bottom:auto;right:-webkit-calc(50% + 8px);right:calc(50% + 8px)}
+.hero.ov .poster.slide .p2{opacity:0}
+.hero.ov .poster.slide .p2 + .img-note{display:none}
+@media (max-width:860px){
+  .hero.ov .poster.narabi .p1{width:100%;height:50%;border-right:0;border-bottom:3px solid #fff}
+  .hero.ov .poster.narabi .p2{left:0;top:50%;width:100%;height:50%}
+  .hero.ov .poster.narabi .p1 + .img-note{top:88px;right:8px}
+}
+'''
+
+HERO_SLIDE_JS = r'''/* トップの写真2枚を時間で切り替える（2026/12/01 本人 16:00）。5秒見せて1.2秒で入れかわる。requestAnimationFrame で動かす（CSS のアニメーションだけだとスマホで動かないことがあった）。
+   動きを減らす設定の人・古い端末は1枚目のまま */
+(function(){
+  var f = document.querySelector('.poster.slide');
+  if (!f || !window.requestAnimationFrame) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var b = f.querySelector('.p2');
+  if (!b) return;
+  var STAY = 5000, FADE = 1200, t0 = null, last = -1;
+  function step(now){
+    if (t0 === null) t0 = now;
+    var t = (now - t0) % (2 * (STAY + FADE)), o;
+    if (t < STAY) o = 0; else if (t < STAY + FADE) o = (t - STAY) / FADE; else if (t < 2 * STAY + FADE) o = 1; else o = 1 - (t - 2 * STAY - FADE) / FADE;
+    o = Math.round(o * 100) / 100;
+    if (o !== last) { b.style.opacity = o; last = o; }
+    window.requestAnimationFrame(step);
+  }
+  window.requestAnimationFrame(step);
+})();'''
+
 OVERLAY_CSS = r'''/* 重ねる型：最初の画面で写真の上に小見出し・一言・ボタンを重ねる（"hero_overlay": false で前の形） */
 .hero.ov .wrap{display:block;position:relative;min-height:600px;min-height:min(100vh,900px)}
 .hero.ov .poster{position:absolute;top:0;left:0;right:0;bottom:0;height:auto;min-height:0}
@@ -1761,10 +1834,12 @@ def part_form(x):
     if p is None: return ''
     c, has_line, tel, name = x['c'], x['has_line'], x['tel'], x['name']
     food = x.get('food')  # 飲食（新しい型）：メニューの相談でなく「ご予約・貸し切りのお問い合わせ」（2026/11/30 想永の通し②）
+    salon = x.get('salon') and not food  # サロン（新しい型）：「ご予約フォーム」・ご希望のメニューと日にち（2026/12/01 整備の箱66）
     topics = p.get('topics') or (['ご予約', '貸し切り', 'そのほか'] if food else [m['name'] for m in c.get('menus', [])] + ['そのほか'])
-    t_legend = p.get('topics_title') or ('ご用件' if food else 'ご相談の内容')
-    f_title = p['title'] if 'title' in p else ('ご予約・貸し切りのお問い合わせ' if food else 'ご相談フォーム')
-    f_lead = p['lead'] if 'lead' in p else ('ご予約・貸し切りのご相談を受け付けています。こちらから折り返しご連絡します。' if food else '選んで送るだけで大丈夫です。文を考えなくても、こちらからうかがいます。')
+    t_legend = p.get('topics_title') or ('ご用件' if food else ('ご希望のメニュー' if salon else 'ご相談の内容'))
+    f_title = p['title'] if 'title' in p else ('ご予約・貸し切りのお問い合わせ' if food else ('ご予約フォーム' if salon else 'ご相談フォーム'))
+    f_lead = p['lead'] if 'lead' in p else ('ご予約・貸し切りのご相談を受け付けています。こちらから折り返しご連絡します。' if food else
+                                            ('ご希望のメニューと日にちを選んで送るだけ。こちらから折り返しご連絡して、ご予約を決めます。' if salon else '選んで送るだけで大丈夫です。文を考えなくても、こちらからうかがいます。'))
     people = p.get('people') or ['1〜2人', '3〜5人', '6〜10人', '11人以上']
 
     reply = p.get('reply')
@@ -1777,6 +1852,7 @@ def part_form(x):
         return '<div class="chips">' + ''.join(out) + '</div>'
     food_rows = ('\n          <label class="f-row"><span>ご希望の日にちと時間<span class="opt-label">なくても可</span></span><input name="ご希望の日にちと時間" placeholder="例：12月5日（土）18時ごろ"></label>'
                  '\n          <fieldset><legend>人数</legend>' + chips('人数', people, 'radio') + '</fieldset>') if food else ''  # 飲食だけ（ほかのお店の出力は今までと同じ）
+    if salon: food_rows = '\n          <label class="f-row"><span>ご希望の日にちと時間<span class="opt-label">なくても可</span></span><input name="ご希望の日にちと時間" placeholder="例：12月5日（土）10時ごろ"></label>'
     endpoint = p.get('endpoint') or ''
     if not endpoint: print('⚠️ form：送り先（endpoint。Formspree の URL）がまだありません。送るボタンを押すと「準備中」と出ます')
     return f'''
@@ -1790,7 +1866,7 @@ def part_form(x):
           <fieldset><legend>ご希望の連絡方法</legend>{chips('ご希望の連絡方法', reply, 'radio')}</fieldset>
           <fieldset><legend>連絡がつきやすい時間<span class="opt-label">いくつでも</span></legend>{chips('連絡がつきやすい時間', times, 'checkbox')}</fieldset>
           <label class="f-row"><span>ほかに伝えたいこと<span class="opt-label">なくても可</span></span><textarea name="ほかに伝えたいこと" placeholder="なければ空のままで大丈夫です"></textarea></label>
-          <input type="hidden" name="_subject" value="【{e(name)}】ホームページからの{'ご予約・' if food else ''}お問い合わせ">
+          <input type="hidden" name="_subject" value="【{e(name)}】ホームページからの{'ご予約・' if (food or salon) else ''}お問い合わせ">
           <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" class="gotcha">
           <button class="btn btn-main" type="submit">この<wbr>内容で<wbr>送る</button>
           <p class="formnote" id="formnote" role="status">{e(p.get("note", "送信後、こちらから折り返しご連絡します。"))}</p>
@@ -2121,6 +2197,7 @@ PHOTO_WORDS = {
     '英会話': ['english', 'eikaiwa'], '学習': ['study', 'desk'], '車検': ['shaken', 'inspection'], '整備': ['repair', 'engine'], 'トリミング': ['trim', 'dog'], 'シャンプー': ['shampoo'],
 }
 
+SUB_AVOID = {'美容室': ('spa',)}  # トップの2枚目に使わない素材の名前（業種ごと。2026/12/01 本人：こはるの2枚目がスパ・よもぎ蒸しに見えた）
 OBJECT_WORDS = ['bottle', 'tool', 'shelf', 'product', 'item', 'goods']  # 物撮りらしい素材の名前。カードの写真としては最後に使う
 
 AN_SKIP = ('script', 'style', 'title', 'textarea', 'noscript', 'svg')
@@ -2148,7 +2225,8 @@ def small_an(s):
     return head + re.sub(r'\x00(\d+)\x00', lambda m: keep[int(m.group(1))], ''.join(out))
 
 # 新しい型（v2）だけで足す言葉（2026/11/30 聞き取りの通し：「水まわりの修理」に屋根の写真が入った。今あるお店（classic）の写真の当て方は変えない）
-V2_PHOTO_WORDS = {'水まわり': ['bath', 'sink', 'mizu', 'water'], '屋根': ['yane'], '瓦': ['kawara'], '障子': ['shoji', 'washitsu'], '外壁': ['gaiheki']}
+V2_PHOTO_WORDS = {'水まわり': ['bath', 'sink', 'mizu', 'water'], '屋根': ['yane'], '瓦': ['kawara'], '障子': ['shoji', 'washitsu'], '外壁': ['gaiheki'],
+                  '刺身': ['sashimi'], '魚料理': ['sashimi', 'fish'], '揚げ物': ['fry', 'karaage', 'tempura'], 'おでん': ['oden'], '焼き鳥': ['yakitori', 'kushi'], '定食': ['teishoku']}  # 和の料理（2026/12/01 整備の箱64：定食屋を居酒屋の素材に寄せたとき）
 
 def menu_tokens(m, v2=False):
     """メニュー1つの手がかり：(種類, 英字) の集まり。stock（設定で指定）＞ id ＞ 名前の言葉"""
@@ -2366,6 +2444,7 @@ def fill_photos(c, outdir):
     hero = c.get('hero') or {}
     need_hero = not hero.get('banner') and missing(hero)
     need_menus = [m for m in c.get('menus', []) if missing(m)]
+    need_sub = bool(hero_two(c)) and page_style(c) == 'v2' and not hero.get('banner') and missing(hero.get('sub') if isinstance(hero.get('sub'), dict) else None)  # トップの2枚目（整備の箱65）
     # 後半の区画の写真（2026/11/22 ⑥-2 4周目）：about（店舗情報の横）・flow（流れの横）・reserve（ご相談の背景）。"sec_photos": false で入れない
     spc = c.get('sec_photos')
     # faq（よくある質問の横）・about2（店舗情報の小さい写真）は ⑥-2 ネイル8周目（本人「写真が7枚以下」→ 1ページ 8枚以上に。大きさを変えて同じ構図のくり返しにしない）
@@ -2382,7 +2461,7 @@ def fill_photos(c, outdir):
     need_belt = [it for it in (bp.get('items') or [])] if bp is not None else []
     need_belt = [it for it in need_belt if missing(it)]
     part_need = need_pairs or need_shop or need_belt or (bp is not None and not bp.get('items'))
-    if not need_hero and not need_menus and not sec_slots and not part_need: return
+    if not need_hero and not need_menus and not sec_slots and not part_need and not need_sub: return
     where = (['トップ（hero）'] if need_hero else []) + ['メニュー「' + m['name'] + '」' for m in need_menus]
     gys = gyoushu_list(c)  # "業種" は 1 つの文字か並び（2026/11/25 夜 箱31。["伐採・草刈り", "家の修繕"]。先が主）
     gy = '／'.join(gys)
@@ -2399,6 +2478,8 @@ def fill_photos(c, outdir):
                      '。写真の取り方は _素材写真/素材の探し方と置き方.md）')
     folder = os.path.join(STOCK_ROOT, gys[0]) if len(gys) == 1 else '・'.join(os.path.join(STOCK_ROOT, g) for g in gys)
     photos, folder_of = stock_photos_multi(gys)
+    avoid = [str(w).lower() for w in (c.get('stock_avoid') or []) if str(w).strip()]  # 名前にこの字がある素材は使わない（例：定食屋を居酒屋の素材に寄せたときのお酒 sake・drink・beer。2026/12/01 整備の箱64）
+    if avoid: photos = [p for p in photos if not any(w in p[0].lower() for w in avoid)]
     photos = sorted(photos, key=lambda p: -photo_brightness(p[1]))  # 明るい素材を先に（⑥-2 3周目。前は素材一覧.md の順）
     heroes = [p for p in photos if 'hero' in p[0].lower()]
     if len(gys) > 1: heroes.sort(key=lambda p: gys.index(folder_of[p[0]]))  # トップは主の業種（先）の素材から
@@ -2445,6 +2526,20 @@ def fill_photos(c, outdir):
         put(m, src, 'メニュー「' + m['name'] + '」' + ('' if how == '順' else '（' + how + '）'), m['name'], r)
     used = set(n for n, _ in heroes[:1]) if need_hero else set()
     used |= set(src[0] for (_m, src, _h) in assign)
+    if need_sub:  # トップの2枚目（整備の箱65）：まだ使っていない素材から。景色（店内・外観）でなく、寄りの写真（料理・施術・道具）を先に＝大きい写真と見え方を変える
+        is_place = lambda n: bool(re.search(r'(^|_)(in|room|tennai|ext|shop|store|gaikan|hero)(_|\.|\d)', n.lower()))
+        cand = [p for p in heroes[1:] + rest if p[0] not in used]
+        sub_avoid = [w for g in gys for w in SUB_AVOID.get(g, ())]  # 業種に見えない写真（美容室のヘッドスパ＝よもぎ蒸し・スパに見える。本人 12/1 16:00）は2枚目にしない
+        cand = [p for p in cand if not any(w in p[0].lower() for w in sub_avoid)]
+        is_obj = lambda n: any(k in n.lower() for k in OBJECT_WORDS + ['brush'])  # 物撮り（瓶・棚・化粧ブラシ）は最後（HP制作 11/30：美容室で化粧ブラシを外した）
+        cand = ([p for p in cand if not is_place(p[0]) and not is_people(p[0]) and not is_obj(p[0])] + [p for p in cand if is_people(p[0]) and not is_place(p[0]) and not is_obj(p[0])]
+                + [p for p in cand if is_place(p[0]) and not is_obj(p[0])] + [p for p in cand if is_obj(p[0])])
+        if cand:
+            hh = c.setdefault('hero', hero)
+            if not isinstance(hh.get('sub'), dict): hh['sub'] = {}
+            if not (hh['sub'].get('image') or '').lower().endswith(('.jpg', '.jpeg')): hh['sub']['image'] = 'images/hero-sub.jpg'
+            put(hh['sub'], cand[0], 'トップの2枚目', (c.get('short_name') or c['name']) + 'のイメージ', None); used.add(cand[0][0])
+        else: print('（トップの2枚目の写真は、業種の素材が足りないので入れません）')
     # ---------- 部品の写真（2026/11/22 ⑥-3 1周目。仮の絵は残さない） ----------
     # 施工例（cases）・見比べ（compare）は before/after の組から。商品（shop）は名前の手がかり＞物撮り（瓶・道具・棚）。写真の帯（belt）は残り。
     # 素材が足りないとき：施工例は入らない項目を外す（組が無いのに作らない）、商品は写真なしで出す、帯は使った写真をもう一度使う（印を出す）。止めない

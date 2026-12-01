@@ -29,6 +29,11 @@ make_site.py の設定（site.json）の下書きと、打ち合わせで聞く�
   ・電話も LINE も（ほかの入口も）無いときは make_site を動かさず「電話番号か LINE のどちらかを聞く」と出して止まる（終わりの番号 1。2026/11/30 想永の通し）
   ・決め文句が無いときは店名をそのまま入れる（店名の前に「(案)」は付けない）。お店の種類の言葉（カフェ・美容室・ネイルサロンなど）から schema_type を選ぶ
   ・ココナラのトークルームの答えは talk_to_csv.py で CSV にしてから読む
+  ・2026/12/01 整備の箱64〜72（HP制作 j20261130-hp-seido の架空3店）：
+    飲食の「その他」（定食屋など）は素材写真を居酒屋（和の料理）かカフェ（甘いもの・喫茶）に寄せる（64）／トップに写真2枚（"hero_sub": "narabi"＝並ぶ／"slide"＝切り替わる。65）／
+    聞き取り A5 で店主が選んだ答え（ひとこと・選ばれる理由・来てほしいお客さん）には「(案)」を付けず、来てほしいお客さんは一言の文に（67）／
+    A5 の入口は答えの順（「先に選んだものを先に出します」。68）／「第3火曜」の休みを営業時間の表に出す（69）／
+    最後に仕上がりの形（しさくんの katachi.py。"_形" が無ければ 2＝ずらし重ね）を当てる（72。--形なし で当てない）
 """
 import sys, os, re, csv, json, time, subprocess
 
@@ -47,7 +52,7 @@ COLORS = {  # 好きな色 → (primary, primary_deep, pale)。3色ひと組
 # お店の種類の言葉 → schema_type（SCHEMA_OF に無い答えのとき。聞き取り A5 の「カフェ」「美容室」「ネイルサロン」など。2026/11/30 想永の通し⑥）。先に当たったもの
 SCHEMA_WORDS = [(('美容室', '理容', 'ヘアサロン', 'バーバー'), 'HairSalon'), (('ネイル', 'まつげ', 'エステ', 'よもぎ'), 'BeautySalon'),
                 (('整体', '整骨', 'もみほぐし', 'マッサージ'), 'HealthAndBeautyBusiness'),
-                (('カフェ', '居酒屋', 'パン屋', 'バー', '食堂', 'レストラン', '飲食', '料理'), 'Restaurant'),
+                (('カフェ', '居酒屋', 'パン屋', 'バー', '食堂', 'レストラン', '飲食', '料理', '定食', '和食', '寿司', 'そば', 'うどん', 'ラーメン', '弁当', '喫茶', '洋食', '中華', '焼肉', 'お好み焼き'), 'Restaurant'),
                 (('工務店', 'リフォーム', '造園', '植木', '修繕', '便利屋', '伐採', '草刈り', '電気', '水道', '整備'), 'HomeAndConstructionBusiness'),
                 (('雑貨', '小売', 'おもちゃ', '花', 'ドライフラワー', 'スポーツ用品', '直売'), 'Store')]
 
@@ -199,6 +204,28 @@ def parse_holiday_days(text):
     return [x for x in DAYS if re.search(x + r'(曜|・|、|$|\s|と|[月火水木金土日])', t)]
 
 
+def nth_holidays(text):
+    """定休日の文の「第3火曜」→ [('3', '火')]（整備の箱69）"""
+    t = text.translate(str.maketrans('０１２３４５', '012345')).translate(str.maketrans('一二三四五', '12345'))
+    return [(n, d) for n, d in re.findall(r'第\s*([1-5])\s*([月火水木金土日])曜', t)]
+
+
+def nth_dates(nth, months=13):
+    """[('3', '火')] → これから約1年の、その日の日付（"YYYY-MM-DD"）。営業時間の部品の holidays（「いま営業中」が休みと分かる）"""
+    import datetime as dt
+    today = (dt.datetime.utcnow() + dt.timedelta(hours=9)).date()
+    out = []
+    y, m = today.year, today.month
+    for _ in range(months):
+        for n, d in nth:
+            first = dt.date(y, m, 1); wd = DAYS.index(d)
+            day = first + dt.timedelta(days=(wd - first.weekday()) % 7 + 7 * (int(n) - 1))
+            if day.month == m and day >= today: out.append(day.isoformat())
+        m += 1
+        if m > 12: y, m = y + 1, 1
+    return sorted(out)
+
+
 def parse_menu_line(line):
     """1行 → (名前, 料金, 時間, ひとこと, 分けられたか)。区切りは / ／ ｜ |"""
     parts = [p.strip() for p in re.split(r'[/／｜|]', line)]
@@ -261,19 +288,29 @@ def guess_gyoushu(kind):
     hit = [f for f in folders if f.lower() in k]
     if not hit:  # 「伐採・草刈り」のようなフォルダは、その一部（2字以上）でも見る
         hit = [f for f in folders if any(len(x) >= 2 and x.lower() in k for x in f.split('・'))]
-    return max(hit, key=len) if hit else ''
+    if hit: return max(hit, key=len)
+    for words, gy in FOOD_NEAR:  # 飲食の「その他」（定食屋など）：合うフォルダが無ければ近い素材に寄せる（2026/12/01 整備の箱64。前は試作を作らずに止まった）
+        if any(w in kind for w in words) and gy in folders: return gy
+    return ''
+
+
+# 飲食の「その他」→ 近い素材のフォルダ（先に当たったもの）。和の料理は居酒屋（刺身・おでん・座敷）、甘いもの・喫茶はカフェ。寄せたことは確かめたい所.md に出す
+FOOD_NEAR = [(('喫茶', 'スイーツ', 'ケーキ', '甘味', 'ジェラート', 'クレープ'), 'カフェ'),
+             (('定食', '食堂', '和食', '料理', '寿司', 'そば', 'うどん', 'ラーメン', '弁当', '洋食', '中華', '焼肉', 'お好み焼き', 'レストラン', '飲食'), '居酒屋')]
 
 
 ENTRY_WORDS = [('form', r'(?<!予約)フォーム'), ('tel', r'電話'), ('line', r'LINE|(?<!オン)ライン|ﾗｲﾝ'), ('reserve', r'ネット|オンライン|予約サービス|予約フォーム|今使って|web予約|WEB予約'), ('dm', r'DM|インスタ')]  # 「オンライン予約」は LINE でない・「予約フォーム」はネット予約（別の目 11/28）
 
 
-def entry_keys(text):
-    """予約の受け方の答え → 入口の名前（make_site の entry_order）を、答えに出てきた順に（B6）"""
+def entry_keys(text, as_answered=False):
+    """予約の受け方の答え → 入口の名前（make_site の entry_order）を、答えに出てきた順に（B6）。
+    as_answered：聞き取り A5（「先に選んだものを先に出します」）は答えの順のまま（2026/12/01 整備の箱68。前は電話をいつも後ろにしていた）"""
     pos = []
     for k, rx in ENTRY_WORDS:
         m = re.search(rx, text, re.I)
         if m: pos.append((m.start(), k))
     keys = [k for _, k in sorted(pos)]
+    if as_answered: return keys
     # ネットで 24 時間受けられる入口（ネット予約・フォーム）を電話より先に（11/25 の試し：フォーム・ネット予約を選んだのに「電話」が先、が 2 回）。同じ組の中は答えの順
     return sorted(keys, key=lambda k: {'reserve': 0, 'form': 0, 'line': 1, 'dm': 1, 'tel': 2}[k])
 
@@ -310,6 +347,7 @@ def convert(qs, ans):
         if not A(k) and k not in note['password']: note['blank'].append(k)
 
     c = {}
+    a5 = any('A5 の答えから' in str(v) for v in qs.values())  # 聞き取り A5 の答え（店主が選んだ答え。整備の箱67・68）
     # 1. お店の基本
     for k in ('01', '02', '03', '06', '17', '23', '30'): q_blank(k)
     name = A('01') or '（お店の名前）'
@@ -327,6 +365,10 @@ def convert(qs, ans):
         c['schema_type'], yomi = schema_of(kind)
         if yomi is None: note['other'].append(f'業種が「その他」（{kind}）→ 見本の業種に近いものを選ぶ')
     gy = guess_gyoushu(kind) if kind else ''
+    if gy == '居酒屋' and '居酒屋' not in kind and not re.search(r'酒|バー|飲み', kind):  # 定食屋などを居酒屋の素材に寄せたとき、お酒の写真は使わない（整備の箱64）
+        c['stock_avoid'] = ['sake', 'drink', 'beer', 'lantern', 'tsukune', 'yakitori_egg', 'izakaya_course', 'izakaya_sashimi', 'kushi_table', 'in_lamps', 'yakitori_steam']  # course・kushi_table はジョッキ、in_lamps は提灯の字、izakaya_sashimi・yakitori_steam は wa_sashimi・wa_yakiba と同じ写真（別の目 12/01）  # つくね（＝yakitori_egg と同じ写真）はジョッキが写る・提灯の外観は看板の字（別の目 12/01）
+    if gy and gy not in kind:
+        note['photo'].insert(0, f'素材写真：「{kind}」の素材フォルダが無いので、近い「{gy}」の写真に寄せた（整備の箱64）→ 写真が料理・お店に合っているか見る（お酒など合わない写真は差しかえ）')
     if gy:
         c['業種'] = gy  # 素材写真のフォルダ。make_site がトップとメニューのカードに写真を入れ、電話の欄の文も業種で選ぶ（B4・B6）
         note['photo'].append(f'素材写真：業種「{gy}」の写真を仮に入れる（_素材写真/{gy}/）→ 合っているか見る。お店の写真が届いたら差しかえ')
@@ -350,7 +392,7 @@ def convert(qs, ans):
         if ln.startswith('@'): c['line_id'] = ln; c['line_url'] = 'https://line.me/R/ti/p/' + ln
         elif ln.startswith('http'): c['line_url'] = ln
         else: note['other'].append(f'公式LINE の書き方が ID（@〜）でも URL でもない（{ln}）→ 確かめる')
-    hours = A('06'); opening, sched, bad_hours = [], {}, []
+    hours = A('06'); opening, sched, bad_hours = [], {}, []; nth = []
     if hours:
         c['hours'] = ' / '.join(l.strip() for l in hours.splitlines() if l.strip())
         opening, sched, bad_hours = parse_hours(hours)
@@ -361,6 +403,7 @@ def convert(qs, ans):
     if hol:
         c['holiday'] = hol
         for d in parse_holiday_days(hol): sched[DAY_KEY[d]] = ''  # 定休日は休み（営業時間の行と食い違うときも定休日を優先）
+        nth = nth_holidays(hol)  # 「第3火曜」（整備の箱69）：営業時間の表のその曜日に書き、「いま営業中」の休みの日にも入れる
         if c.get('opening_hours'): c['opening_hours'] = build_opening(sched) or c['opening_hours']
     if A('08'): c['parking'] = A('08')
     pay = [p.strip() for p in A('09').split(',') if p.strip() and p.strip() != SKIP]
@@ -441,6 +484,7 @@ def convert(qs, ans):
     c['theme_base'] = tb; c['font'] = FONT_OF[tb]
     if kind and COMPANY_RX.search(kind): c['info_title'] = '会社概要'; c['info_eyebrow'] = 'company'  # 2026/11/30（上の COMPANY_RX）
     c['tel_note'] = ''  # 電話の欄の文は業種の決まり文を出さない（答えにない約束になるため。2026/11/30 聞き取りの通し）。店主に聞いて書くときは site.json の tel_note に
+    c['hero_sub'] = 'narabi'  # トップに写真2枚（整備の箱65・点数表 B3・本人 12/1 16:00）。'narabi'＝横か縦に並ぶ／'slide'＝時間で切り替わる。お店ごとに site.json で選ぶ。make_site が素材から2枚目を入れる。出さないなら false
     c['style'] = 'v2'  # 新しく作るお店の見た目は新しい型（2026/11/26 本人 11:27「新しく作るお店の標準を style v2 に」。今あるお店は書いていないので今までの見た目のまま）
     c['hero_style'] = T.get('hero_style', 'dark')  # 上の部分の明るさは雰囲気から（やわらか・さわやか・シンプル・元気＝light、和・上品＝dark）
     col = re.sub(r'^[^A-Za-z0-9ぁ-んァ-ヶ一-龥]+', '', A('18')).strip()  # 選択肢の頭の色の四角(🟥など)を外す
@@ -457,22 +501,23 @@ def convert(qs, ans):
             note['other'].append(f'好きな色「{col}」（その他）→ 色（theme の primary）を打ち合わせで決める')
     catch, req = split_request(A('19'))
     if catch or req:
-        c['catch'] = ('(案)' + catch) if catch else name  # 答えのままは (案) を付ける（B2）。店名だけのときは付けない（店名は事実。2026/11/30 想永の通し「(案)が店名の前に出る」）
+        c['catch'] = (('' if a5 else '(案)') + catch) if catch else name  # 答えのままは (案) を付ける（B2）。A5 の店主のひとこと（選んだ答え）は付けない（整備の箱67）。店名だけのときは付けない（店名は事実。2026/11/30 想永の通し「(案)が店名の前に出る」）
         note['text'].append(('19 決め文句 → 答えをそのまま (案) で入れた。文を整える' if catch else '19 決め文句：頼みだけだった → 店名をそのまま入れた（(案) は付けない）。文を作る') + ('（頼み：「' + '」「'.join(req) + '」）' if req else ''))
     else: c['catch'] = name; note['text'].append('19 決め文句：答えなし → 文を作る（今は店名をそのまま入れた。店名の前に「(案)」は付けない＝2026/11/30 想永の通し）')
     who, req20 = split_request(A('20'))
     if req20: note['text'].append('20 来てほしいお客さん：頼み「' + '」「'.join(req20) + '」→ 文を作るときに')
     if who:
-        c['lead'] = '(案)' + who; c['description'] = '(案)' + who
+        pre = '' if a5 else '(案)'  # A5 は店主が選んだ答えを一言の文にしてある（form_a5.who_sentence。整備の箱67）
+        c['lead'] = pre + who; c['description'] = pre + who
         note['text'].append('20 来てほしいお客さん → lead・description の文を作る（答えをそのまま (案) で入れた）')
     else: note['text'].append('20 来てほしいお客さん：答えなし → lead・description の文を作る')
-    if city and kind: c['title_place'] = '(案)' + city + 'の' + kind; note['text'].append('title_place（検索の題名）→ 文を整える')
+    if city and kind: c['title_place'] = ('' if a5 else '(案)') + city + 'の' + kind; note['text'].append('title_place（検索の題名）→ 文を整える')
     d21, req21 = split_request(A('21'))
     if req21: note['text'].append('21 ほかのお店との違い：頼み「' + '」「'.join(req21) + '」→ 文を作るときに')
     diff = [l.strip() for l in re.split(r'[\n／/]', d21) if l.strip()]  # 1行に1つ。／や/で区切ってあっても分ける
     parts = {}
     if diff:
-        parts['strengths'] = {'title': '選ばれる理由', 'items': [{'title': '(案)' + l} for l in diff[:4]]}
+        parts['strengths'] = {'title': '選ばれる理由', 'items': [{'title': ('' if a5 else '(案)') + l} for l in diff[:4]]}  # A5 は店主が選んだ答えなので (案) なし（整備の箱67）
         note['text'].append('21 ほかのお店との違い → 選ばれる理由（strengths）の文を作る（言い切らない）')
     refs = [l.strip() for l in A('22').splitlines() if l.strip()]
     if refs: note['other'].append('参考にしたいホームページ：' + '／'.join(refs) + '（雰囲気・並びの参考に。中身はまねない）')
@@ -505,7 +550,12 @@ def convert(qs, ans):
         elif key == 'news': note['other'].append('26 お知らせ → 最初のお知らせの文（日付つき）を 1〜3 件聞いてから parts.news に書く')
         elif key == 'voices': note['other'].append('26 お客様の声 → 実在のお客様の声と掲載の了承（consent）がないと入れられない。了承の取り方を話す')
         elif key == 'hours':
-            if sched and all(k in sched for k in DAY_KEY.values()): parts['hours'] = {'title': '営業時間', 'schedule': {k: sched[k] for k in DAY_KEY.values()}}
+            if sched and all(k in sched for k in DAY_KEY.values()):
+                parts['hours'] = {'title': '営業時間', 'schedule': {k: sched[k] for k in DAY_KEY.values()}}
+                if nth:  # 第3火曜など（整備の箱69）
+                    parts['hours']['day_notes'] = {DAY_KEY[d]: '第' + '・'.join(n for n, dd in nth if dd == d) + d + '曜は定休日' for _, d in nth}
+                    parts['hours']['holidays'] = nth_dates(nth)
+                    parts['hours']['note'] = '・'.join(f'第{n}{d}曜' for n, d in nth) + 'はお休みです。'
             else: note['other'].append('26 営業時間の表示 → 曜日ごとの時間が全部そろっていない（06 と 07 から読めた分：' + ('・'.join(k for k in DAY_KEY.values() if k in sched) or 'なし') + '）→ 打ち合わせでそろえる')
         elif key == 'areas':
             if city: parts['areas'] = {'main': [city]}; note['other'].append('26 対応エリア → 近くの市町（also）を聞いて足す')
@@ -514,7 +564,7 @@ def convert(qs, ans):
         elif key == 'lightbox': parts['lightbox'] = True
         else: note['other'].append(f'26 欲しい機能に知らないものがある（{f}）')
     # 入口の順（B6）：予約の受け方（24）・予約と問い合わせ（23）の答えに出てきた順に、最初の画面・下の帯・メニューのカードのボタンを並べる（make_site の entry_order）
-    eo = entry_keys(rsv + ' ' + main)
+    eo = entry_keys(rsv + ' ' + main, as_answered=a5)
     if 'form' in eo and 'form' not in parts:  # フォームの部品は足さない（欲しい機能 26 で選んだときだけ）。確かめたい所に出す（別の目 11/28）
         note['other'].append('24 予約の受け方に「フォーム」があるのに、欲しい機能（26）にお問い合わせフォームがない → 入れるか打ち合わせで決める（入れるなら Formspree の送り先と「フォームの管理」月 550円）')
     if not eo and main == '問い合わせがメイン' and 'form' in parts: eo = ['form']
@@ -571,9 +621,25 @@ def write_notes(path, qs, note, row_no, src):
     open(path, 'w', encoding='utf-8').write('\n'.join(L))
 
 
+KATACHI = os.path.expanduser(os.environ.get('KATACHI_PY') or os.path.join(HERE, '..', '..', 'sonoba-shisaku', 'tools', 'katachi.py'))  # しさくんの仕上がりの形（~/src/sonoba-shisaku。正本はしさくん。ここでは呼ぶだけ）
+
+
+def put_katachi(outdir, c):
+    """make_site のあと、しさくんの仕上がりの形（katachi.py）を当てる（2026/12/01 整備の箱72。本人 11/30「メニュー料金の写真の斜め」=形2）。
+    site.json の "_形"（1〜4）があればその形、無ければ 2（ずらし重ね）。katachi.py が無い・失敗しても試作は残す（形なしのまま。確かめたい所に出す）"""
+    n = c.get('_形') or 2
+    if not os.path.exists(KATACHI):
+        print(f'ℹ️ 仕上がりの形は当てていません（{KATACHI} が無い）'); return
+    r = subprocess.run([sys.executable, KATACHI, '当てる', outdir, '--形', str(n)], capture_output=True, text=True)
+    if r.returncode == 0: print(f'仕上がりの形 {n} を当てました（しさくんの katachi.py。変えるなら site.json に "_形": 1〜4 を書いて form_to_site をやり直すか、katachi.py 当てる で）')
+    else: print(f'⚠️ 仕上がりの形を当てられませんでした（形なしのまま）：' + (r.stderr or r.stdout).strip()[-300:])
+
+
 def main():
     args = [a for a in sys.argv[1:]]
     row = None
+    katachi = '--形なし' not in args  # 仕上がりの形を当てない（整備の箱72）
+    args = [a for a in args if a != '--形なし']
     if '--row' in args:
         i = args.index('--row'); row = int(args[i + 1]); del args[i:i + 2]
     if len(args) < 2: sys.exit(__doc__)
@@ -598,6 +664,7 @@ def main():
         print(f'\nかかった時間：{time.time() - t0:.1f} 秒'); sys.exit(1)
     print('→ make_site.py で試作を作ります'); sys.stdout.flush()
     rc = subprocess.call([sys.executable, os.path.join(HERE, 'make_site.py'), sj, outdir])
+    if rc == 0 and katachi: put_katachi(outdir, c)
     took = time.time() - t0
     print(f'\nかかった時間：{took:.1f} 秒（CSV を読んでから、試作と確かめたい所.md ができるまで）')
     sys.exit(rc)

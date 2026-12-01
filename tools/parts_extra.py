@@ -278,6 +278,8 @@ def render(x):
         for k, jp in DAYS:
             v = str(sc.get(k) or '').replace(' ', '')
             cell = e(v.replace('-', '〜').replace(',', '　／　')) if v else '<span class="cl">定休日</span>'
+            dn = (p.get('day_notes') or {}).get(k)  # 「第3火曜は定休日」など、毎週ではない休み（2026/12/01 整備の箱69）
+            if v and dn: cell += f'<br><span class="cl">{e(dn)}</span>'
             rows += f'<tr><th>{jp}</th><td>{cell}</td></tr>'
         word = p.get('open_word', '営業中')
         badge = '<p class="hrs-badge" id="hrs-badge" hidden data-word="%s" data-schedule="%s" data-holidays="%s"></p>' % (
