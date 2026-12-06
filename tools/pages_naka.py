@@ -507,13 +507,16 @@ a.mcal-d:hover .w,a.mcal-d:hover .s{color:#fff}
 .mcal-d .s b{font-size:.95rem;color:var(--ink)}
 a.mcal-d:hover .s b{color:#fff}
 .mcal-d.full{border-color:#e0e0e0;background:#f4f4f4;color:#8a8a8a}
-.cal-grid button .mk{display:block;text-align:center;font-size:.85rem;line-height:1;margin-top:3px}
+.cal-grid button .mk{display:block;text-align:center;font-size:1rem;font-weight:700;line-height:1;margin-top:3px}
+.cal-grid button:disabled .mk{font-size:.7rem;font-weight:400}
+.cal-times .chip.full{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;border:1px dashed currentColor;opacity:.55;font-size:.95rem}
+.cal-times .chip.full small{margin-left:6px;font-size:.75rem}
+.cal-times .req{margin-left:6px}
 .mcal-legend.live,.cal-legend.live{flex-wrap:wrap;gap:4px 16px}
 .mcal-legend.live span,.cal-legend.live span{white-space:nowrap}
 .mcal-legend.live span::before,.cal-legend.live span::before{display:none}
 .form-sent .nw{white-space:nowrap}
 .cal-grid button{line-height:1.2}
-.cal-times .chip input:disabled + span{opacity:.45;text-decoration:line-through}
 '''
 
 JS = r'''// 松の予約カレンダー(pages_naka.py 2026/12/4・2026/12/5 受け口へ送る・2026/12/7 本物の空き)
@@ -564,7 +567,7 @@ function calMark(day){ if (!day) return ''; var f = day.free, n = day.slots.leng
   draw(null);
   calGet(box.getAttribute('data-api'), function(live){
     draw(live);
-    var lg = box.querySelector('.mcal-legend'); if (lg) { lg.className += ' live'; lg.innerHTML = '<span>○ 空きあり</span><span>△ 残りわずか</span><span>× うまり・休み</span>'; }
+    var lg = box.querySelector('.mcal-legend'); if (lg) { lg.className += ' live'; lg.innerHTML = '<span>○ 空きあり</span><span>△ 残りわずか</span><span>× うまり</span><span>休 お休み</span>'; }
     var nt = box.querySelector('.mcal-note'); if (nt) nt.textContent = live.paused ? 'ただいまネットでのご予約を休んでいます。お電話でどうぞ。' : '日にちを押すと、空いている時間を選んでご予約できます。';
   });
 })();
@@ -587,7 +590,7 @@ function calMark(day){ if (!day) return ''; var f = day.free, n = day.slots.leng
       var lv = live ? live.map[calIso(dt)] : null, mk = lv ? calMark(lv) : '';
       var off = live ? (past || !lv || mk === '×') : calOff(d, dt, today);
       var why = past ? '過ぎた日' : (live && lv ? 'うまっています' : 'お休み');
-      h += '<button type="button" data-k="' + key + '" data-w="' + dt.getDay() + '"' + (off ? ' disabled' + (past ? ' class="past"' : '') + ' aria-label="' + (m + 1) + '月' + day + '日 ' + why + '"' : ' aria-label="' + (m + 1) + '月' + day + '日（' + WD[dt.getDay()] + '）' + (mk === '△' ? ' 残りわずか' : '') + '"') + ' aria-pressed="' + (on ? 'true' : 'false') + '">' + day + (live && !past && lv ? '<span class="mk">' + mk + '</span>' : '') + '</button>';
+      h += '<button type="button" data-k="' + key + '" data-w="' + dt.getDay() + '"' + (off ? ' disabled' + (past ? ' class="past"' : '') + ' aria-label="' + (m + 1) + '月' + day + '日 ' + why + '"' : ' aria-label="' + (m + 1) + '月' + day + '日（' + WD[dt.getDay()] + '）' + (mk === '△' ? ' 残りわずか' : '') + '"') + ' aria-pressed="' + (on ? 'true' : 'false') + '">' + day + (live && !past ? '<span class="mk">' + (lv ? mk : '休') + '</span>' : '') + '</button>';
     }
     grid.innerHTML = h;
   }
@@ -597,7 +600,8 @@ function calMark(day){ if (!day) return ''; var f = day.free, n = day.slots.leng
     tday.textContent = p[1] + '月' + p[2] + '日（' + WD[+w] + '）';
     if (live) {
       var sl = (live.map[iso] || {}).slots || [];
-      for (var j = 0; j < sl.length; j++) h += '<label class="chip"><input type="radio" name="時間" value="' + sl[j].t + '"' + (sl[j].ok ? '' : ' disabled') + '><span>' + sl[j].t + (sl[j].ok ? '' : ' ×') + '</span></label>';
+      for (var j = 0; j < sl.length; j++) h += sl[j].ok ? '<label class="chip"><input type="radio" name="時間" value="' + sl[j].t + '"><span>' + sl[j].t + '</span></label>'
+                                                       : '<span class="chip full" aria-label="' + sl[j].t + ' うまっています">' + sl[j].t + '<small>うまり</small></span>';
       if (hd) hd.value = iso; if (ht) ht.value = '';
     } else {
       var ts = (d.slots || {})[w] || d.default || [];
@@ -611,7 +615,7 @@ function calMark(day){ if (!day) return ''; var f = day.free, n = day.slots.leng
     if (!bt || bt.disabled || !bt.getAttribute || !bt.getAttribute('data-k')) return;
     pick(bt.getAttribute('data-k'), bt.getAttribute('data-w'));
   });
-  tchips.addEventListener('change', function(ev){ if (ht && ev.target && ev.target.name === '時間') ht.value = ev.target.value; });
+  tchips.addEventListener('change', function(ev){ if (ht && ev.target && ev.target.name === '時間') { ht.value = ev.target.value; try { f.dispatchEvent(new Event('input')); } catch (e) {} } });
   prev.addEventListener('click', function(){ if (shift > 0) { shift--; draw(); } });
   next.addEventListener('click', function(){ if (shift < maxShift) { shift++; draw(); } });
   // 送る(2026/12/5):送り先(受け口)があれば、ページを離れずに送って「届きました」。送れなければ、ふつうの送信(受け口の画面)。送り先が無ければ「準備中」
@@ -619,7 +623,7 @@ function calMark(day){ if (!day) return ''; var f = day.free, n = day.slots.leng
   var ep = f.getAttribute('data-endpoint'), plain = false, yoyaku = /予約/.test((f.querySelector('.form-lead') || {}).textContent || '');
   function show(el){ el.hidden = false; if (el.scrollIntoView) el.scrollIntoView({block: 'center'}); }
   f.addEventListener('input', function(){ var er = f.querySelector('.cal-err'), a = f.querySelector('input[name="お名前"]'), b = f.querySelector('input[name="ご連絡先"]');
-    if (er && !er.hidden && a && b && a.value.replace(/\s/g, '') && b.value.replace(/\s/g, '') && (!live || (hd && hd.value && ht && ht.value))) er.hidden = true; });
+    if (er && !er.hidden && a && b && a.value.replace(/\s/g, '') && b.value.replace(/\s/g, '') && (!live || (hd && hd.value && ht && ht.value))) er.textContent = '✓ そろいました。下の「この内容で送る」を押してください。'; });
   f.addEventListener('submit', function(ev){
     if (plain) return;
     ev.preventDefault();
@@ -679,8 +683,9 @@ function calMark(day){ if (!day) return ''; var f = day.free, n = day.slots.leng
       var l = calDate(j.last); maxShift = Math.max(0, (l.getFullYear() - today.getFullYear()) * 12 + l.getMonth() - today.getMonth());
       if (first) {   // 今までの形から、本物の空きの形へ
         var ld = f.querySelector('.form-lead'), lv = f.getAttribute('data-lead-live'); if (ld && lv) ld.textContent = j.paused ? 'ただいまネットでのご予約を休んでいます。お電話でどうぞ。' : lv;
-        var lg = f.querySelector('.cal-legend'); if (lg) { lg.className += ' live'; lg.innerHTML = '<span>○ 空きあり</span><span>△ 残りわずか</span><span>× うまり・休み</span>'; }
+        var lg = f.querySelector('.cal-legend'); if (lg) { lg.className += ' live'; lg.innerHTML = '<span>○ 空きあり</span><span>△ 残りわずか</span><span>× うまり</span><span>休 お休み</span>'; }
         var cb = f.querySelector('.cal-cb'); if (cb) cb.hidden = true;
+        var tl = tbox.querySelector('legend'); if (tl && !tl.querySelector('.req')) tl.insertAdjacentHTML('beforeend', '<span class="req">必須</span>');
         var nt = f.querySelector('.cal-note'); if (nt) nt.textContent = '送ると、選んだ日にちと時間で' + (yoyaku ? 'ご予約' : 'お申し込み') + 'になります。';
         if (shift > maxShift) shift = maxShift;
         if (picked) { var p = picked.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]), x = live.map[calIso(dt)]; if (x && x.free) pick(picked, String(dt.getDay())); else { picked = null; tbox.hidden = true; } }
