@@ -96,6 +96,7 @@ tr.sub td{background:#fafcfd;font-weight:700}
     <fieldset><legend>ホームページのプラン</legend>
       <label class="row"><input type="radio" name="plan" value="std" checked>スタンダード<small>初期98,000円＋月5,500円</small></label>
       <label class="row"><input type="radio" name="plan" value="web">WEB担当者代行<small>初期98,000円＋月19,800円</small></label>
+      <label class="row"><input type="radio" name="plan" value="houjin">法人の型（複数ページ・管理画面つき）<small>初期98,000円＋ページの追加＋管理画面22,000円〜＋月19,800円（ページの追加には、全ページ数から1を引いた数を入れる）</small></label>
       <label class="row"><input type="radio" name="plan" value="none">ホームページなし<small>ロゴなどだけ</small></label>
       <label class="row"><input type="checkbox" id="remake">作り直し<small>他の人が作った今のホームページを、Lift-Off の形で作り直す。初期費用は新規と同じ 98,000円・月額はプランのまま。見立て（約1.5時間）は無料。ドメインの移しかえなど手間が増えるときは、作る前に金額をお伝えします（2026/10/23 決定）</small></label>
       <label class="row" style="display:block">ページの追加（1ページ 22,000円）<input type="number" id="pages" min="0" max="20" value="0"> ページ</label>
@@ -156,6 +157,8 @@ var PRICE = {
   plans: {
     std:  { name: 'スタンダード', init: 98000, month: 5500, items: 'スマホで見やすい縦長の1ページ／更新 月2回まで／契約の縛りなし' },
     web:  { name: 'WEB担当者代行', init: 98000, month: 19800, items: 'スタンダードと同じ／更新 月4回まで／Googleマップの投稿 月4回・口コミ返信の下書き・月1回の報告／契約の縛りなし' },
+    // 法人の型（2026/12/3 本人決定・決定事項03）：初期＝98,000円＋ページの追加 22,000円×（ページ数−1）＋管理画面 22,000円〜。管理画面の項目を足すときは毎回、作る前に見積もり
+    houjin: { name: '法人の型（複数ページ・管理画面つき）', init: 98000, month: 19800, admin: 22000, items: '会社向けの複数ページ／お知らせ・実績を自分で足す・直す管理画面と、不具合の直しも月額に込み／頼む更新 月2回まで（こえた分は1回3,300円）／直すまでの目安 原則3営業日／契約の縛りなし' },
     none: null
   },
   page: 22000,
@@ -206,6 +209,7 @@ function draw(){
   var remake = !!(p && $('remake').checked);
   if (p) { first.push([p.name + (remake ? ' 初期費用（' + PRICE.remake.name + '）' : ' 初期費用'), '1式', p.init, remake ? PRICE.remake.note : (p.init === 0 ? '初期費用は月額に分けてお支払い' : 'デザイン・ページづくり・' + (hasForm ? 'フォームの設置・' : '') + '独自ドメインの取得と設定・Googleの検索に登録する設定・地図を載せる')]); firstSum += p.init; }
   if (pages > 0) { first.push(['ページの追加', pages + 'ページ', PRICE.page * pages, '']); firstSum += PRICE.page * pages; }
+  if (p && p.admin) { first.push(['管理画面（お知らせ・実績を自分で足す・直す）', '1式', p.admin, '管理画面の項目を足すときは、作る前に別にお見積もりします']); firstSum += p.admin; }  // 法人の型だけ（2026/12/3）
   PRICE.opts.forEach(function(o){
     $('b-' + o.k).textContent = (member() ? 'ご契約 ' : '通常 ') + yen(base(o)) + '〜';
     var a = $('a-' + o.k); if (!a.value || a.getAttribute('data-auto') === '1') { a.value = base(o); a.setAttribute('data-auto', '1'); }
@@ -225,6 +229,7 @@ function draw(){
   var n = ['金額はすべて税込です。', 'お支払いは銀行振込です。初期費用は公開のとき、あわせてのご依頼（ロゴなど）はお渡しのときにご請求します。月額は公開の翌月分から、毎月末までにお振込みください。振込手数料はお店のご負担です。'];
   if (p) n.push('ドメイン（ホームページの住所）はお店の名義で取り、代金（年2,000円前後〜。種類で変わります）はお店からドメインの会社へ直接お支払いいただきます（この見積もりには入っていません）。やめるときはサイトのデータを一式お渡しします。');
   if (p) n.push('月の回数をこえた更新は1回3,300円、ページの追加は1ページ22,000円です。');
+  if (p && p.admin) n.push('法人の型は、1ページ目が初期費用に含まれ、2ページ目から1ページ22,000円です（例：5ページで、はじめにお支払いいただく額は208,000円〜）。管理画面の項目を足すときは、作る前に別にお見積もりします。不具合を直すまでの目安は原則3営業日です。');
   if (first.some(function(r){ return /ロゴ|名刺|チラシ|メニュー/.test(r[0]); })) n.push('ロゴ・名刺・チラシ・メニュー表は直し2回まで含みます。印刷代は実費でお店のご負担です。両面・載せるものが多い・撮影が要るときは、作る前に金額をお伝えします。');
   $('notes').innerHTML = n.map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('');
   save();

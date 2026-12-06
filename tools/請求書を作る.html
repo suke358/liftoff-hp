@@ -86,7 +86,7 @@ thead th{background:var(--sky);font-size:11.5px;border-bottom:1.5px solid var(--
     </fieldset>
 
     <fieldset><legend>請求する内容</legend>
-      <label class="blk">プラン<select id="plan"><option value="std">スタンダード</option><option value="web">WEB担当者代行</option><option value="none">ホームページなし</option></select></label>
+      <label class="blk">プラン<select id="plan"><option value="std">スタンダード</option><option value="web">WEB担当者代行</option><option value="houjin">法人の型（複数ページ）</option><option value="none">ホームページなし</option></select></label>
       <div class="adds">
         <button type="button" data-add="init">＋初期費用</button>
         <button type="button" data-add="remake">＋作り直し 初期費用</button>
@@ -94,6 +94,7 @@ thead th{background:var(--sky);font-size:11.5px;border-bottom:1.5px solid var(--
         <button type="button" data-add="form">＋フォームの管理（月額）</button>
         <button type="button" data-add="over">＋回数をこえた更新</button>
         <button type="button" data-add="page">＋ページの追加</button>
+        <button type="button" data-add="cms">＋管理画面（法人の型）</button>
         <button type="button" data-add="logo">＋ロゴ</button>
         <button type="button" data-add="card">＋名刺</button>
         <button type="button" data-add="flyer">＋チラシ</button>
@@ -151,7 +152,7 @@ thead th{background:var(--sky);font-size:11.5px;border-bottom:1.5px solid var(--
 
 <script>
 var PRICE = { // 税込。決定事項.md のとおり（変わったらここを直す。「お見積もりを作る.html」も同じ）
-  plans: { std: { name: 'スタンダード', init: 98000, month: 5500 }, web: { name: 'WEB担当者代行', init: 98000, month: 19800 } },
+  plans: { std: { name: 'スタンダード', init: 98000, month: 5500 }, web: { name: 'WEB担当者代行', init: 98000, month: 19800 }, houjin: { name: '法人の型（複数ページ・管理画面つき）', init: 98000, month: 19800, admin: 22000 } }, // houjin：2026/12/3 本人決定・決定事項03（ページの追加は全ページ数−1）
   remake: { name: '作り直し 初期費用（今のホームページを Lift-Off の形で作り直す・公開の設定）', price: 98000 }, // 新規制作と同じ金額。月額はプランのまま。見立て（約1.5時間）は無料。ドメインの移しかえなど手間が増えるときは作る前に金額を伝える（2026/10/23 決定・03）
   over: 3300, page: 22000, form: 550, // form：お問い合わせフォームの管理（付けるお店だけ・月額。2026/10/9 決定）
   yoyaku_month: 1100, // ネット予約（予約カレンダー）の月額（付けるお店だけ。2026/10/21 決定・03）
@@ -178,6 +179,7 @@ function add(kind){
   else if (kind === 'ymonth') { r.name = 'ネット予約（予約カレンダー） 月額'; r.price = PRICE.yoyaku_month; r.when = ym(dt); }
   else if (kind === 'over') { r.name = '回数をこえた更新'; r.price = PRICE.over; }
   else if (kind === 'page') { r.name = 'ページの追加'; r.price = PRICE.page; }
+  else if (kind === 'cms') { r.name = '管理画面（お知らせ・実績を自分で足す・直す）'; r.price = PRICE.plans.houjin.admin; }
   else if (kind === 'free') { r.name = ''; r.price = 0; }
   else { var o = PRICE.opts[kind]; r.name = o[0]; r.price = member ? o[2] : o[1]; }
   rows.push(r); paint(); autoDue(); draw();
@@ -258,6 +260,7 @@ $('fromEst').addEventListener('click', function(){
   var P = PRICE.plans[e.plan];
   if (P) rows.push(e.remake ? { kind: 'remake', name: PRICE.remake.name, when: jp(dt), qty: 1, price: PRICE.remake.price } : { kind: 'init', name: P.name + ' 初期費用（ホームページ制作・公開の設定）', when: jp(dt), qty: 1, price: P.init });
   var pg = parseInt(e.pages || '0', 10); if (pg > 0) rows.push({ kind: 'page', name: 'ページの追加', when: jp(dt), qty: pg, price: PRICE.page });
+  if (P && P.admin) rows.push({ kind: 'cms', name: '管理画面（お知らせ・実績を自分で足す・直す）', when: jp(dt), qty: 1, price: P.admin });
   Object.keys(PRICE.opts).forEach(function(k){ var s = e.opts && e.opts[k]; if (s && s.on) rows.push({ kind: k, name: PRICE.opts[k][0], when: jp(dt), qty: 1, price: parseInt(s.v, 10) || 0 }); });
   paint(); autoDue(); draw();
 });
