@@ -7,7 +7,8 @@ make_site.py の build が "page_plan"("take"＝竹 3ページ・"matsu"＝松 5
   - お店のこだわり "kodawari": {"title", "lead", "items": [{"title", "text", "image", "alt", "source"}]} … 写真と文の段(お店の紹介)
   - メニューの詳しい形:menus の "price"(料金)・"time"(所要時間)・"text"・"detail"(文の配列)・"items"(含まれるもの)・"spec"([項目, 中身] の配列)
   - トップの案内(tz-…):竹＝メニューの一部(写真・料金・時間)／松＝お店の紹介・メニューの一部・よくある質問 3 つ・場所と営業時間。下の段にご予約・ご相談の帯
-  - 予約の受け方:竹＝予約フォーム(送り先が無ければ「準備中」)／松＝予約カレンダー(見た目だけの仮。送ると「準備中」と出る。空きは出さない)
+  - 予約の受け方:竹＝予約フォーム(送り先が無ければ「準備中」)／松＝予約カレンダー。受け口(form の "uketsuke")につないだ松は、お店がスマホで入れた営業日から本物の空き(○△×)を出し、
+    選んだ時間でそのまま予約になる(2026/12/7 j20261205-matsu-calendar)。お店がまだ営業日を入れていない・読めないときは、今までどおり「日にちの希望を送る→折り返し」の形
   - 言葉:ページ名・ボタンは業種で「ご予約」(飲食・サロン)／「ご見学・ご相談」(介護)／「ご相談」(それ以外。工務店など。整備の箱88)
 ページへの振り分けは pages_shop.py。リンクの "#pg-menu" などは pages_shop.py がそのページの住所(menu.html)に書きかえる
 """
@@ -175,7 +176,7 @@ def teasers(c, I, plan, W, P, tel, tel_d):
     <div class="wrap">
       <div class="sec-head center"><i>{I()}calendar</i><h2>日にちを選んで{v}</h2></div>
       <p class="sec-lead center muted">これから 2 週間の、{e(word)}を受け付けている日です。日にちを押すと、その日を選んだ予約カレンダーが開きます。</p>
-      <div class="mcal" data-cal="{e(data)}">
+      <div class="mcal" data-cal="{e(data)}" data-api="{e(cal_api(P.get('form')))}">
         <p class="mcal-range" aria-live="polite"></p>
         <ol class="mcal-days"></ol>
         <p class="mcal-legend"><span class="lg-ok">受け付けている日</span><span class="lg-off">お休み</span></p>
@@ -257,7 +258,17 @@ def teasers(c, I, plan, W, P, tel, tel_d):
     return ''.join(out)
 
 
-# ---------- 予約カレンダー(松・見た目だけの仮) ----------
+# ---------- 予約カレンダー(松) ----------
+def cal_api(form):
+    """本物の空きを読む住所(受け口の /api/cal/お店の印)。受け口につないでいない(Formspree の endpoint・印なし・受け口の住所が空)か、
+    form に "calendar": false と書いたお店は ''(今までどおり、お休みの決まりだけで出して折り返し)。2026/12/7"""
+    import make_site
+    form = form if isinstance(form, dict) else {}
+    shop = str(form.get('uketsuke') or '')
+    if form.get('endpoint') or form.get('calendar') is False or not re.fullmatch(r'[a-z0-9-]{1,40}', shop) or not make_site.UKETSUKE_URL: return ''
+    return make_site.UKETSUKE_URL.rstrip('/') + '/api/cal/' + shop
+
+
 def _hm(s):
     m = re.match(r'^\s*(\d{1,2}):(\d{2})\s*$', str(s or ''))
     return (int(m.group(1)), int(m.group(2))) if m else None
@@ -339,10 +350,12 @@ def calendar(x):
     lead = ('ご希望の日にちと時間を選んでください。こちらから折り返しご連絡して、' + ('ご予約を決めます。' if yoyaku else '日にちを決めます。'))
     data = json.dumps(cal_data(c, P, food), ensure_ascii=False)
     ep = x.get('form_ep') or ''  # 送り先(予約フォームの受け口。2026/12/5)。空なら今までどおり送ると「準備中」
+    api = cal_api(pf) if ep else ''  # 本物の空き(2026/12/7)。読めたら JS が○△×の形に切りかえる
+    live_lead = '空いている日にち(○・△)を押して、時間を選んでください。選んだ時間で' + ('ご予約' if yoyaku else 'ご相談の日にち') + 'が決まります。'
     return f'''
       <div class="formbox calbox" id="form">
         <div class="form-top"><span>{e(title)}</span><span class="form-sub">日にちを選ぶ</span></div>
-        <form id="rform" class="cal-form" data-cal="{e(data)}"{f' action="{e(ep)}" method="POST"' if ep else ''} data-endpoint="{e(ep)}" novalidate>
+        <form id="rform" class="cal-form" data-cal="{e(data)}"{f' action="{e(ep)}" method="POST"' if ep else ''} data-endpoint="{e(ep)}" data-api="{e(api)}" data-lead-live="{e(live_lead)}" data-tel="{e(tel or '')}" novalidate>
           <p class="form-lead">{e(lead)}</p>
           <div class="cal" aria-label="カレンダー">
             <div class="cal-head"><button type="button" class="cal-prev" aria-label="前の月">‹</button><p class="cal-month" aria-live="polite"></p><button type="button" class="cal-next" aria-label="次の月">›</button></div>
@@ -350,6 +363,7 @@ def calendar(x):
             <p class="cal-legend"><span class="lg-ok">選べる日</span><span class="lg-off">お休み</span></p>
           </div>
           <input type="hidden" name="ご希望の日にち" value="">
+          {'<input type="hidden" name="_date" value=""><input type="hidden" name="_time" value="">' if api else ''}
           <noscript><p class="formnote">カレンダーが表示されないときは、{tel_txt}でどうぞ。</p></noscript>
           <fieldset class="cal-times" hidden><legend>ご希望の時間<span class="cal-day"></span></legend><div class="chips"></div></fieldset>
           {f'<fieldset><legend>{e(lg)}{opt}</legend><div class="chips">{menu_chips}</div></fieldset>' if menu_chips else ''}
@@ -357,7 +371,7 @@ def calendar(x):
           <p class="formnote cal-err" role="alert" hidden></p>
           <label class="f-row"><span>お名前<span class="req">必須</span></span><input name="お名前" autocomplete="name"></label>
           <label class="f-row"><span>ご連絡先（電話番号かメール）<span class="req">必須</span></span><input name="ご連絡先" autocomplete="tel" placeholder="例：090-0000-0000"></label>
-          <fieldset><legend>連絡がつきやすい時間<span class="opt-label">いくつでも</span></legend><div class="chips">{times}</div></fieldset>
+          <fieldset class="cal-cb"><legend>連絡がつきやすい時間<span class="opt-label">いくつでも</span></legend><div class="chips">{times}</div></fieldset>
           <label class="f-row"><span>ほかに伝えたいこと<span class="opt-label">なくても可</span></span><textarea name="ほかに伝えたいこと" placeholder="なければ空のままで大丈夫です"></textarea></label>
           {'<input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" class="gotcha">' if ep else ''}
           <button class="btn btn-main" type="submit">この<wbr>内容で<wbr>送る</button>
@@ -489,109 +503,191 @@ a.mcal-d:hover .w,a.mcal-d:hover .s{color:#fff}
 .cal-grid button.past:disabled{background:#fff;color:#c4c4c4}  /* 過ぎた日はお休みと分ける（お客さん役 12/4 23時「1〜3日は休み?」） */  /* 選んだ日（暗い地の上で読めなかった） */
 .mcal-note{text-align:center;font-size:.82rem;margin:6px 0 0}
 @media (max-width:600px){.mcal-days{gap:3px}.mcal-d{min-height:58px}.mcal-d .n{font-size:1rem}}
+/* 本物の空き(受け口につないだ松・2026/12/7):○ 空きあり △ 残りわずか × うまり */
+.mcal-d .s b{font-size:.95rem;color:var(--ink)}
+a.mcal-d:hover .s b{color:#fff}
+.mcal-d.full{border-color:#e0e0e0;background:#f4f4f4;color:#8a8a8a}
+.cal-grid button .mk{display:block;text-align:center;font-size:.85rem;line-height:1;margin-top:3px}
+.mcal-legend.live,.cal-legend.live{flex-wrap:wrap;gap:4px 16px}
+.mcal-legend.live span,.cal-legend.live span{white-space:nowrap}
+.mcal-legend.live span::before,.cal-legend.live span::before{display:none}
+.form-sent .nw{white-space:nowrap}
+.cal-grid button{line-height:1.2}
+.cal-times .chip input:disabled + span{opacity:.45;text-decoration:line-through}
 '''
 
-JS = r'''// 松の予約カレンダー(pages_naka.py 2026/12/4・2026/12/5 受け口へ送る)：日にちと時間を選べる。送り先(受け口)があれば送って「届きました」、無ければ「準備中」
-// お休み(整備の箱92)：曜日・第N曜日・日付(臨時休み・祝日)。トップの小さなカレンダー(今日から 2 週間)も同じ決まり。押すと ?d=年-月-日 を付けて予約カレンダーへ
+JS = r'''// 松の予約カレンダー(pages_naka.py 2026/12/4・2026/12/5 受け口へ送る・2026/12/7 本物の空き)
+// 受け口の空き(data-api)が読めたら:お店が入れた営業日だけ選べて、時間ごとに○×。送るとその時間でご予約(枠がうまる)。
+// 読めない・お店がまだ営業日を入れていないときは今までどおり:お休みの決まり(曜日・第N曜日・日付・祝日)で選べない日を出し、送ると「折り返し」
+// トップの小さなカレンダー(今日から 2 週間)も同じ。押すと ?d=年-月-日 を付けて予約カレンダーへ
 function calOff(d, dt, today){
   if (dt < today) return true;
   if ((d.closed || []).indexOf(dt.getDay()) >= 0) return true;
   var nth = d.nth || [];
   for (var i = 0; i < nth.length; i++) if (nth[i][1] === dt.getDay() && Math.ceil(dt.getDate() / 7) === nth[i][0]) return true;
-  var mm = dt.getMonth() + 1, dd = dt.getDate(), iso = dt.getFullYear() + '-' + (mm < 10 ? '0' : '') + mm + '-' + (dd < 10 ? '0' : '') + dd;
-  return (d.dates || []).indexOf(iso) >= 0;
+  return (d.dates || []).indexOf(calIso(dt)) >= 0;
 }
+function calIso(dt){ var mm = dt.getMonth() + 1, dd = dt.getDate(); return dt.getFullYear() + '-' + (mm < 10 ? '0' : '') + mm + '-' + (dd < 10 ? '0' : '') + dd; }
+function calDate(iso){ var p = String(iso).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+// 空きを読む(8 秒で読めなければ今までの形のまま)。読めたら {today, last, paused, map:{年-月-日: {slots, free}}}
+function calGet(url, cb){
+  if (!url || !window.XMLHttpRequest || !window.JSON) return;
+  var x = new XMLHttpRequest(), done = false;
+  function fin(j){ if (done) return; done = true; if (j && j.ok && j.ready && j.days) { var m = {}; for (var i = 0; i < j.days.length; i++) m[j.days[i].d] = j.days[i]; j.map = m; cb(j); } }
+  try { x.open('GET', url, true); x.timeout = 8000; } catch (e) { return; }
+  x.onreadystatechange = function(){ if (x.readyState !== 4) return; var j = null; if (x.status === 200) { try { j = JSON.parse(x.responseText); } catch (e) {} } fin(j); };
+  try { x.send(); } catch (e) {}
+}
+function calMark(day){ if (!day) return ''; var f = day.free, n = day.slots.length; if (!f) return '×'; return f <= Math.max(1, Math.floor(n / 3)) ? '△' : '○'; }
 (function(){
   var box = document.querySelector('.mcal'); if (!box) return;
   var d = {}; try { d = JSON.parse(box.getAttribute('data-cal') || '{}'); } catch (er) {}
   var all = document.querySelector('.mcal-all'), base = all ? all.getAttribute('href').split('#')[0].split('?')[0] : '';
   var WD = ['日', '月', '火', '水', '木', '金', '土'];
-  var now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate()), h = '', last = null;
-  for (var i = 0; i < 14; i++) {
-    var dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i), off = calOff(d, dt, today);
-    var lab = (dt.getMonth() + 1) + '月' + dt.getDate() + '日（' + WD[dt.getDay()] + '）';
-    var inner = '<span class="w">' + WD[dt.getDay()] + '</span><span class="n">' + dt.getDate() + '</span><span class="s">' + (off ? '休み' : (i === 0 ? '今日' : '')) + '</span>';
-    var key = dt.getFullYear() + '-' + (dt.getMonth() + 1) + '-' + dt.getDate();
-    h += '<li>' + (off ? '<span class="mcal-d off wk' + dt.getDay() + '" aria-label="' + lab + ' お休み">' + inner + '</span>'
-                      : '<a class="mcal-d wk' + dt.getDay() + '" href="' + base + '?d=' + key + '#form" aria-label="' + lab + 'を選んで予約カレンダーへ">' + inner + '</a>') + '</li>';
-    last = dt;
+  function draw(live){
+    var now = new Date(), today = live ? calDate(live.today) : new Date(now.getFullYear(), now.getMonth(), now.getDate()), h = '', last = null;
+    for (var i = 0; i < 14; i++) {
+      var dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i), iso = calIso(dt), day = live ? live.map[iso] : null;
+      var off = live ? !day : calOff(d, dt, today), mk = live && day ? calMark(day) : '', full = mk === '×';
+      var lab = (dt.getMonth() + 1) + '月' + dt.getDate() + '日（' + WD[dt.getDay()] + '）';
+      var s = off ? '休み' : (live ? '<b>' + mk + '</b>' + (i === 0 ? '今日' : '') : (i === 0 ? '今日' : ''));
+      var inner = '<span class="w">' + WD[dt.getDay()] + '</span><span class="n">' + dt.getDate() + '</span><span class="s">' + s + '</span>';
+      var key = dt.getFullYear() + '-' + (dt.getMonth() + 1) + '-' + dt.getDate();
+      h += '<li>' + (off ? '<span class="mcal-d off wk' + dt.getDay() + '" aria-label="' + lab + ' お休み">' + inner + '</span>'
+                  : full ? '<span class="mcal-d full wk' + dt.getDay() + '" aria-label="' + lab + ' 予約でうまっています">' + inner + '</span>'
+                  : '<a class="mcal-d wk' + dt.getDay() + '" href="' + base + '?d=' + key + '#form" aria-label="' + lab + (live ? (mk === '△' ? ' 残りわずか' : ' 空きあり') : '') + 'を選んで予約カレンダーへ">' + inner + '</a>') + '</li>';
+      last = dt;
+    }
+    box.querySelector('.mcal-days').innerHTML = h;
+    box.querySelector('.mcal-range').textContent = (today.getMonth() + 1) + '月' + today.getDate() + '日〜' + (last.getMonth() + 1) + '月' + last.getDate() + '日';
   }
-  box.querySelector('.mcal-days').innerHTML = h;
-  box.querySelector('.mcal-range').textContent = (today.getMonth() + 1) + '月' + today.getDate() + '日〜' + (last.getMonth() + 1) + '月' + last.getDate() + '日';
+  draw(null);
+  calGet(box.getAttribute('data-api'), function(live){
+    draw(live);
+    var lg = box.querySelector('.mcal-legend'); if (lg) { lg.className += ' live'; lg.innerHTML = '<span>○ 空きあり</span><span>△ 残りわずか</span><span>× うまり・休み</span>'; }
+    var nt = box.querySelector('.mcal-note'); if (nt) nt.textContent = live.paused ? 'ただいまネットでのご予約を休んでいます。お電話でどうぞ。' : '日にちを押すと、空いている時間を選んでご予約できます。';
+  });
 })();
 (function(){
   var f = document.getElementById('rform'); if (!f) return;
   var d = {}; try { d = JSON.parse(f.getAttribute('data-cal') || '{}'); } catch (er) {}
   var grid = f.querySelector('.cal-grid'), mon = f.querySelector('.cal-month'), prev = f.querySelector('.cal-prev'), next = f.querySelector('.cal-next');
   var tbox = f.querySelector('.cal-times'), tchips = tbox.querySelector('.chips'), tday = f.querySelector('.cal-day');
-  var now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate()), shift = 0, picked = null;
+  var now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate()), shift = 0, maxShift = 1, picked = null, live = null;
   var WD = ['日', '月', '火', '水', '木', '金', '土'];
+  var hd = f.querySelector('input[name="_date"]'), ht = f.querySelector('input[name="_time"]');
   function draw(){
     var y = today.getFullYear(), m = today.getMonth() + shift; var first = new Date(y, m, 1); y = first.getFullYear(); m = first.getMonth();
-    mon.textContent = y + '年' + (m + 1) + '月'; prev.disabled = shift <= 0; next.disabled = shift >= 1;
+    mon.textContent = y + '年' + (m + 1) + '月'; prev.disabled = shift <= 0; next.disabled = shift >= maxShift;
     var h = ''; for (var i = 0; i < 7; i++) h += '<span class="wd">' + WD[i] + '</span>';
     for (var b = 0; b < first.getDay(); b++) h += '<span class="blank"></span>';
     var last = new Date(y, m + 1, 0).getDate();
     for (var day = 1; day <= last; day++) {
-      var dt = new Date(y, m, day), off = calOff(d, dt, today), past = dt < today;
-      var key = y + '-' + (m + 1) + '-' + day, on = picked === key;
-      h += '<button type="button" data-k="' + key + '" data-w="' + dt.getDay() + '"' + (off ? ' disabled' + (past ? ' class="past"' : '') + ' aria-label="' + (m + 1) + '月' + day + '日 ' + (past ? '過ぎた日' : 'お休み') + '"' : ' aria-label="' + (m + 1) + '月' + day + '日（' + WD[dt.getDay()] + '）"') + ' aria-pressed="' + (on ? 'true' : 'false') + '">' + day + '</button>';
+      var dt = new Date(y, m, day), past = dt < today, key = y + '-' + (m + 1) + '-' + day, on = picked === key;
+      var lv = live ? live.map[calIso(dt)] : null, mk = lv ? calMark(lv) : '';
+      var off = live ? (past || !lv || mk === '×') : calOff(d, dt, today);
+      var why = past ? '過ぎた日' : (live && lv ? 'うまっています' : 'お休み');
+      h += '<button type="button" data-k="' + key + '" data-w="' + dt.getDay() + '"' + (off ? ' disabled' + (past ? ' class="past"' : '') + ' aria-label="' + (m + 1) + '月' + day + '日 ' + why + '"' : ' aria-label="' + (m + 1) + '月' + day + '日（' + WD[dt.getDay()] + '）' + (mk === '△' ? ' 残りわずか' : '') + '"') + ' aria-pressed="' + (on ? 'true' : 'false') + '">' + day + (live && !past && lv ? '<span class="mk">' + mk + '</span>' : '') + '</button>';
     }
     grid.innerHTML = h;
   }
   function pick(key, w){
     picked = key; draw();
-    var p = picked.split('-'), ts = (d.slots || {})[w] || d.default || [];
+    var p = picked.split('-'), iso = calIso(new Date(+p[0], +p[1] - 1, +p[2])), h = '';
     tday.textContent = p[1] + '月' + p[2] + '日（' + WD[+w] + '）';
-    var h = ''; for (var i = 0; i < ts.length; i++) h += '<label class="chip"><input type="radio" name="時間" value="' + ts[i] + '"><span>' + ts[i] + '</span></label>';
+    if (live) {
+      var sl = (live.map[iso] || {}).slots || [];
+      for (var j = 0; j < sl.length; j++) h += '<label class="chip"><input type="radio" name="時間" value="' + sl[j].t + '"' + (sl[j].ok ? '' : ' disabled') + '><span>' + sl[j].t + (sl[j].ok ? '' : ' ×') + '</span></label>';
+      if (hd) hd.value = iso; if (ht) ht.value = '';
+    } else {
+      var ts = (d.slots || {})[w] || d.default || [];
+      for (var i = 0; i < ts.length; i++) h += '<label class="chip"><input type="radio" name="時間" value="' + ts[i] + '"><span>' + ts[i] + '</span></label>';
+    }
     tchips.innerHTML = h; tbox.hidden = false;
     var hid = f.querySelector('input[name="ご希望の日にち"]'); if (hid) hid.value = p[0] + '年' + p[1] + '月' + p[2] + '日（' + WD[+w] + '）';
   }
   grid.addEventListener('click', function(ev){
-    var bt = ev.target.closest ? ev.target.closest('button') : ev.target; if (!bt || bt.disabled || !bt.getAttribute('data-k')) return;
+    var bt = ev.target.closest ? ev.target.closest('button') : ev.target; if (bt && !bt.getAttribute('data-k') && bt.parentNode) bt = bt.parentNode;
+    if (!bt || bt.disabled || !bt.getAttribute || !bt.getAttribute('data-k')) return;
     pick(bt.getAttribute('data-k'), bt.getAttribute('data-w'));
   });
+  tchips.addEventListener('change', function(ev){ if (ht && ev.target && ev.target.name === '時間') ht.value = ev.target.value; });
   prev.addEventListener('click', function(){ if (shift > 0) { shift--; draw(); } });
-  next.addEventListener('click', function(){ if (shift < 1) { shift++; draw(); } });
-  // 送る(2026/12/5):送り先(受け口)があれば、ページを離れずに送って「届きました」。送れなければ、ふつうの送信(受け口の「届きました」の画面)。送り先が無ければ「準備中」
+  next.addEventListener('click', function(){ if (shift < maxShift) { shift++; draw(); } });
+  // 送る(2026/12/5):送り先(受け口)があれば、ページを離れずに送って「届きました」。送れなければ、ふつうの送信(受け口の画面)。送り先が無ければ「準備中」
+  // 本物の空き(2026/12/7):日にちと時間を選んでいなければ送らない。うまっていたら(409)その場で知らせて空きを読み直す
   var ep = f.getAttribute('data-endpoint'), plain = false, yoyaku = /予約/.test((f.querySelector('.form-lead') || {}).textContent || '');
   function show(el){ el.hidden = false; if (el.scrollIntoView) el.scrollIntoView({block: 'center'}); }
   f.addEventListener('input', function(){ var er = f.querySelector('.cal-err'), a = f.querySelector('input[name="お名前"]'), b = f.querySelector('input[name="ご連絡先"]');
-    if (er && !er.hidden && a && b && a.value.replace(/\s/g, '') && b.value.replace(/\s/g, '')) er.hidden = true; });
+    if (er && !er.hidden && a && b && a.value.replace(/\s/g, '') && b.value.replace(/\s/g, '') && (!live || (hd && hd.value && ht && ht.value))) er.hidden = true; });
   f.addEventListener('submit', function(ev){
     if (plain) return;
     ev.preventDefault();
     if (!ep) { var w = f.querySelector('.cal-wait'); if (w) { w.setAttribute('role', 'alert'); show(w); } return; }
     var er = f.querySelector('.cal-err'), miss = [];
     var nm = f.querySelector('input[name="お名前"]'), ct = f.querySelector('input[name="ご連絡先"]');
+    if (live && (!hd || !hd.value)) miss.push('日にち');
+    else if (live && (!ht || !ht.value)) miss.push('時間');
     if (nm && !nm.value.replace(/\s/g, '')) miss.push('お名前');
     if (ct && !ct.value.replace(/\s/g, '')) miss.push('ご連絡先');
-    if (miss.length) { er.innerHTML = '！ ' + miss.join('と') + 'を<wbr>入れて<wbr>ください。'; show(er); ((nm && !nm.value.replace(/\s/g, '')) ? nm : ct).focus(); return; }
+    if (miss.length) {
+      er.innerHTML = '！ ' + miss.join('と') + 'を<wbr>' + (live && (miss[0] === '日にち' || miss[0] === '時間') ? '選んで・入れて' : '入れて') + '<wbr>ください。'; show(er);
+      if (miss[0] === '日にち') grid.scrollIntoView && grid.scrollIntoView({block: 'center'}); else if (miss[0] === '時間') tbox.scrollIntoView && tbox.scrollIntoView({block: 'center'}); else ((nm && !nm.value.replace(/\s/g, '')) ? nm : ct).focus();
+      return;
+    }
     er.hidden = true;
     var g = f.querySelector('.gotcha'); if (g && g.value) return;
     if (!window.XMLHttpRequest || !window.FormData) { plain = true; f.submit(); return; }
-    var bt = f.querySelector('button[type=submit]'), nt = f.querySelector('.cal-note');
+    var bt = f.querySelector('button[type=submit]'), nt = f.querySelector('.cal-note'), keepNt = nt ? nt.textContent : '';
     if (bt) bt.disabled = true; if (nt) nt.textContent = '送っています…';
     var xhr = new XMLHttpRequest();
     xhr.open('POST', ep, true); xhr.setRequestHeader('Accept', 'application/json');
     xhr.onreadystatechange = function(){
       if (xhr.readyState !== 4) return;
       if (xhr.status >= 200 && xhr.status < 300) {
-        var dd = f.querySelector('input[name="ご希望の日にち"]'), tm = f.querySelector('input[name="時間"]:checked');
-        var when = dd && dd.value ? '<p class="formnote"><b>ご希望：' + dd.value + (tm ? ' ' + tm.value : '') + '</b></p>' : '';
-        f.innerHTML = '<div class="form-sent" role="status" tabindex="-1"><p class="sent-mark" aria-hidden="true">✓</p><h3>届きました</h3>' +
-          '<p class="formnote">お送りいただいた内容は、お店に届きました。</p>' + when +
-          '<p class="formnote">このあと、こちらから折り返しご連絡して、' + (yoyaku ? 'ご予約を決めます。' : '日にちを決めます。') + '</p></div>';
+        var dd = f.querySelector('input[name="ご希望の日にち"]'), tm = f.querySelector('input[name="時間"]:checked'), tel = f.getAttribute('data-tel');
+        var when = dd && dd.value ? '<p class="formnote"><b>' + (live ? 'ご予約：' : 'ご希望：') + dd.value + (tm ? ' ' + tm.value : '') + (live ? '〜' : '') + '</b></p>' : '';
+        f.innerHTML = live
+          ? '<div class="form-sent" role="status" tabindex="-1"><p class="sent-mark" aria-hidden="true">✓</p><h3>' + (yoyaku ? 'ご予約を受け付けました' : 'お申し込みを受け付けました') + '</h3>' + when +
+            '<p class="formnote">日にちと時間をお控えください。ご都合が悪くなったときは、' + (tel ? 'お電話（<a class="nw" href="tel:' + tel.replace(/[^0-9+]/g, '') + '">' + tel + '</a>）' : 'お電話') + 'でご連絡ください。</p></div>'
+          : '<div class="form-sent" role="status" tabindex="-1"><p class="sent-mark" aria-hidden="true">✓</p><h3>届きました</h3>' +
+            '<p class="formnote">お送りいただいた内容は、お店に届きました。</p>' + when +
+            '<p class="formnote">このあと、こちらから折り返しご連絡して、' + (yoyaku ? 'ご予約を決めます。' : '日にちを決めます。') + '</p></div>';
         var s = f.querySelector('.form-sent'); if (s && s.scrollIntoView) { s.scrollIntoView({block: 'center'}); if (s.focus) s.focus(); }
+      } else if (live && xhr.status === 409) {
+        var j = {}; try { j = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+        if (bt) bt.disabled = false; if (nt) nt.textContent = keepNt;
+        er.textContent = '！ ' + (j.message || 'その時間は受け付けられませんでした。ほかの時間を選んでください。'); show(er);
+        load(function(){ if (picked) { var p = picked.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]), lv = live.map[calIso(dt)]; if (lv && lv.free) pick(picked, String(dt.getDay())); else { picked = null; draw(); tbox.hidden = true; if (hd) hd.value = ''; if (ht) ht.value = ''; } } });
       } else { plain = true; if (bt) bt.disabled = false; f.submit(); }
     };
     try { xhr.send(new FormData(f)); } catch (err) { plain = true; if (bt) bt.disabled = false; f.submit(); }
   });
   draw();
-  // トップの小さなカレンダーから来たとき(?d=年-月-日)：その日を選んだ形で開く(お休み・過ぎた日・2 か月より先は選ばない)
+  // トップの小さなカレンダーから来たとき(?d=年-月-日)：その日を選んだ形で開く(お休み・過ぎた日・先すぎる日は選ばない)
   var q = /[?&]d=(\d{4})-(\d{1,2})-(\d{1,2})/.exec(location.search || '');
-  if (q) {
+  function fromQuery(){
+    if (!q) return;
     var qd = new Date(+q[1], +q[2] - 1, +q[3]), sh = (qd.getFullYear() - today.getFullYear()) * 12 + qd.getMonth() - today.getMonth();
-    if (qd.getDate() === +q[3] && sh >= 0 && sh <= 1 && !calOff(d, qd, today)) { shift = sh; pick(qd.getFullYear() + '-' + (qd.getMonth() + 1) + '-' + qd.getDate(), String(qd.getDay())); }
+    var ok = live ? (qd >= today && live.map[calIso(qd)] && live.map[calIso(qd)].free > 0) : !calOff(d, qd, today);
+    if (qd.getDate() === +q[3] && sh >= 0 && sh <= maxShift && ok) { shift = sh; pick(qd.getFullYear() + '-' + (qd.getMonth() + 1) + '-' + qd.getDate(), String(qd.getDay())); }
   }
+  fromQuery();
+  function load(after){
+    calGet(f.getAttribute('data-api'), function(j){
+      var first = !live; live = j; today = calDate(j.today);
+      var l = calDate(j.last); maxShift = Math.max(0, (l.getFullYear() - today.getFullYear()) * 12 + l.getMonth() - today.getMonth());
+      if (first) {   // 今までの形から、本物の空きの形へ
+        var ld = f.querySelector('.form-lead'), lv = f.getAttribute('data-lead-live'); if (ld && lv) ld.textContent = j.paused ? 'ただいまネットでのご予約を休んでいます。お電話でどうぞ。' : lv;
+        var lg = f.querySelector('.cal-legend'); if (lg) { lg.className += ' live'; lg.innerHTML = '<span>○ 空きあり</span><span>△ 残りわずか</span><span>× うまり・休み</span>'; }
+        var cb = f.querySelector('.cal-cb'); if (cb) cb.hidden = true;
+        var nt = f.querySelector('.cal-note'); if (nt) nt.textContent = '送ると、選んだ日にちと時間で' + (yoyaku ? 'ご予約' : 'お申し込み') + 'になります。';
+        if (shift > maxShift) shift = maxShift;
+        if (picked) { var p = picked.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]), x = live.map[calIso(dt)]; if (x && x.free) pick(picked, String(dt.getDay())); else { picked = null; tbox.hidden = true; } }
+        draw(); if (!picked) fromQuery();
+      } else draw();
+      if (after) after();
+    });
+  }
+  load();
 })();'''
