@@ -29,7 +29,7 @@ colore で作った「最初から入れる UI/UX の標準」（決定事項）
   "compare" … 作業の前と後を、つまみで見比べる（JS がないときは2枚を並べて出す）
   "calc"    … 本数・回数を選ぶと合計の目安が出る料金（JS がないときは料金表として出る）
   "cases"   … 施工例（作業前・作業後の写真を並べる）
-  "form"    … 選んで送れるフォーム（Formspree。JS がないときもふつうのフォームとして送れる）
+  "form"    … 選んで送れるフォーム（送り先は予約フォームの受け口 "uketsuke": "お店の印"。前のお店は Formspree の "endpoint"。JS がないときもふつうのフォームとして送れる）
   "shop"    … 商品（物販。2026/10/11 追加。決定事項：商品ページ＝ご契約のお店 22,000円〜・1ページ・商品5点まで・決済は Square）
               商品5点まで（6点以上は ⚠️ を出して5点だけ出す）。「購入する」ボタンは buy_url（Square の購入ページ）へ新しいタブで。buy_url が空なら「準備中」（押せない）
               商品の下に「特定商取引法に基づく表示」（開閉式）。販売者・住所・電話はお店の設定から取る
@@ -111,6 +111,20 @@ colore で作った「最初から入れる UI/UX の標準」（決定事項）
 料金の目安（2026/11/22・⑥-2 7周目）：メニューのカードは menus[].price があるときだけ「料金の目安」の札つきで出す（price_note で札の文を変えられる）。無ければ「料金はお問い合わせください」のまま（分からない料金は作らない）
 """
 import sys, os, re, json, html, shutil, subprocess, urllib.parse
+
+# 予約フォームの受け口(自前の Cloudflare・全部のお店をまとめて受ける。2026/12/5 j20261204-uketsuke-tsukuru)
+# 本番の受け口(Lift-Off uketsuke アカウントの uketsuke。本人 12/6 23時すぎ)。手元で試すときは 環境変数 LIFTOFF_UKETSUKE_URL で上書き(空にすると「準備中」)
+UKETSUKE_HONBAN = 'https://uketsuke.liftoff-uketsuke.workers.dev'
+UKETSUKE_URL = os.environ.get('LIFTOFF_UKETSUKE_URL', UKETSUKE_HONBAN)
+
+def form_endpoint(p):
+    """フォームの送り先。site.json の form(parts.form)に "uketsuke": "お店の印"(例 "hiyori-test")があれば受け口の /f/お店の印 へ。
+    "endpoint" を書いたお店(前の Formspree)はそちらが先。どちらも無ければ ''(送ると「準備中」)"""
+    p = p or {}
+    if p.get('endpoint'): return p['endpoint']
+    shop = str(p.get('uketsuke') or '')
+    if shop and not re.match(r'^[a-z0-9-]{1,40}$', shop): print('⚠️ form：uketsuke(お店の印)は 英小文字・数字・- で（例 hiyori-test）'); return ''
+    return UKETSUKE_URL.rstrip('/') + '/f/' + shop if (shop and UKETSUKE_URL) else ''
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -220,6 +234,9 @@ def build(c):
         W = dict(W, **SALON_WORDS)
         if 'flow_title' not in c: c['flow_title'] = 'ご来店の流れ'  # 「ご依頼の流れ」でなく（メモリの中だけ。site.json は書きかえない）
     plan = c.get('page_plan') if (v2 and c.get('page_plan') in ('take', 'matsu')) else None  # 竹・松の中身（2026/12/4 本人「ページが増えた分、中身を薄くしない」。pages_naka.py）。梅・classic は通らない
+    if v2 and not plan and isinstance(P.get('form'), dict) and P['form'].get('uketsuke'):  # 梅に予約フォームを付けない（本人 12/4）。竹の設定をコピーして梅にしたときの消し忘れを止める（2026/12/6 竹に受け口を組み込む）
+        print('⚠️ form：梅（page_plan なし）には予約フォームを付けません（本人 12/4）→ フォームを外して作りました。竹・松なら "page_plan": "take" か "matsu"')
+        P = dict(P); del P['form']
     if plan:
         import pages_naka
         P, W = pages_naka.prepare(c, P, W, plan, food, salon, has_rsv)
@@ -1851,9 +1868,11 @@ def part_cases(x):
   </section>'''
 
 def part_form(x):
-    """選んで送れるフォーム：Formspree（endpoint）に送る。欄の名前は日本語（届くメールがそのまま読める）。JS がなくてもふつうに送れる"""
+    """選んで送れるフォーム：予約フォームの受け口（uketsuke。2026/12/5〜）か Formspree（endpoint）に送る。欄の名前は日本語（届くメールがそのまま読める）。JS がなくてもふつうに送れる"""
     p = x['P'].get('form')
     if p is None: return ''
+    x['form_ep'] = form_endpoint(p)  # 松の予約カレンダーも同じ送り先（pages_naka.calendar が読む）
+    if not x['form_ep']: print('⚠️ form：送り先がまだありません（site.json の form に "uketsuke": "お店の印"。受け口の住所は make_site.py の UKETSUKE_URL）。送るボタンを押すと「準備中」と出ます')
     if x.get('plan') == 'matsu': import pages_naka; return pages_naka.calendar(x)  # 松は予約カレンダー（2026/12/4 決定。本物ができるまで見た目だけの仮）
     c, has_line, tel, name = x['c'], x['has_line'], x['tel'], x['name']
     food = x.get('food')  # 飲食（新しい型）：メニューの相談でなく「ご予約・貸し切りのお問い合わせ」（2026/11/30 想永の通し②）
@@ -1876,8 +1895,7 @@ def part_form(x):
     food_rows = ('\n          <label class="f-row"><span>ご希望の日にちと時間<span class="opt-label">なくても可</span></span><input name="ご希望の日にちと時間" placeholder="例：12月5日（土）18時ごろ"></label>'
                  '\n          <fieldset><legend>人数</legend>' + chips('人数', people, 'radio') + '</fieldset>') if food else ''  # 飲食だけ（ほかのお店の出力は今までと同じ）
     if salon: food_rows = '\n          <label class="f-row"><span>ご希望の日にちと時間<span class="opt-label">なくても可</span></span><input name="ご希望の日にちと時間" placeholder="例：12月5日（土）10時ごろ"></label>'
-    endpoint = p.get('endpoint') or ''
-    if not endpoint: print('⚠️ form：送り先（endpoint。Formspree の URL）がまだありません。送るボタンを押すと「準備中」と出ます')
+    endpoint = x['form_ep']
     return f'''
       <div class="formbox" id="form">
         <div class="form-top"><span>{e(f_title)}</span><span class="form-sub">{e(p.get("sub", "選んで送るだけ"))}</span></div>
@@ -2061,13 +2079,16 @@ PARTS_CSS = {
 .formbox .chip input{position:absolute;left:0;top:0;width:1px;height:1px;min-height:0;padding:0;opacity:0}
 .formbox .chip span{display:block;margin:0;padding:9px 16px;border-radius:999px;border:1.5px solid rgba(255,255,255,.4);color:#fff;line-height:1.5;min-height:44px;-webkit-transition:background .15s;transition:background .15s}
 .formbox .chip input:checked + span{background:var(--primary);border-color:var(--primary)}
-.formbox .chip input:checked + span::before{content:"✓ "}
+.formbox .chip input + span::before{content:"✓ ";visibility:hidden}  /* ✓ の場所は先に空けておく(選ぶと横のボタンが次の行へ動き、押しまちがえた。2026/12/5 お客さん役) */
+.formbox .chip input:checked + span::before{visibility:visible}
 .formbox .chip input:focus-visible + span{outline:2px solid #fff;outline-offset:2px}
 .formbox .btn{width:100%;font-size:1.05rem}
 .formnote{font-size:.82rem;color:#cfcabd;margin:0;line-height:1.7}
 .formbox .gotcha{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .form-sent{text-align:center;padding:20px 0}
 .form-sent h3{font-size:1.3rem;letter-spacing:.14em;margin-bottom:10px}
+.form-sent .sent-mark{display:inline-block;width:56px;height:56px;line-height:56px;border-radius:50%;background:#2e7d32;color:#fff;font-size:1.8rem;margin:0 0 8px;text-align:center}
+.form-sent:focus{outline:none}
 @media (max-width:640px){.form-top{padding:11px 18px}.formbox form{padding:18px 18px 22px}.form-sub{display:none}}''',
 'shop': r'''/* 部品：商品（物販）。カードはメニューと同じ作り。「購入する」は Square の購入ページへ。特定商取引法の表示は details で開閉（JS なし） */
 .shop-sec{background:var(--bg2)}
@@ -2172,8 +2193,8 @@ PARTS_JS = {
   if (reset) reset.addEventListener('click', function(){ for (var k = 0; k < ctrls.length; k++) { if (ctrls[k].tagName === 'SELECT') ctrls[k].selectedIndex = 0; else ctrls[k].checked = false; } draw(); });
   draw();
 })();''',
-'form': r'''// 部品：フォーム。送り先は Formspree（form の action）。JS があれば、ページを離れずに送って「送りました」と出す
-// 送れなかったとき（XMLHttpRequest が使えない・エラー）は、ふつうの送信（Formspree の画面）に切りかえる。送り先が未設定なら送らず案内を出す
+'form': r'''// 部品：フォーム。送り先は予約フォームの受け口（か前の Formspree。form の action）。JS があれば、ページを離れずに送って「届きました」と出す
+// 送れなかったとき（XMLHttpRequest が使えない・エラー）は、ふつうの送信（受け口の「届きました」の画面）に切りかえる。受け口は同じ中身の2回目を1件にまとめる。送り先が未設定なら送らず案内を出す
 (function(){
   var form = document.getElementById('cform'); if (!form) return;
   var note = document.getElementById('formnote'), btn = form.querySelector('button[type=submit]'), ep = form.getAttribute('data-endpoint');
@@ -2190,7 +2211,8 @@ PARTS_JS = {
     xhr.onreadystatechange = function(){
       if (xhr.readyState !== 4) return;
       if (xhr.status >= 200 && xhr.status < 300) {
-        form.innerHTML = '<div class="form-sent" role="status"><h3>送りました</h3><p class="formnote">' + done + '</p></div>';
+        form.innerHTML = '<div class="form-sent" role="status" tabindex="-1"><p class="sent-mark" aria-hidden="true">✓</p><h3>届きました</h3><p class="formnote">お送りいただいた内容は、お店に届きました。<br>' + done.replace(/^送信後、/, 'このあと、') + '</p></div>';
+        var sent = form.querySelector('.form-sent'); if (sent && sent.scrollIntoView) { sent.scrollIntoView({block: 'center'}); if (sent.focus) sent.focus(); }
       } else { plain = true; if (btn) btn.disabled = false; if (note) note.textContent = done; form.submit(); }
     };
     try { xhr.send(new FormData(form)); } catch (err) { plain = true; if (btn) btn.disabled = false; form.submit(); }

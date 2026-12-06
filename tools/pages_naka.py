@@ -338,10 +338,11 @@ def calendar(x):
     title = '予約カレンダー' if yoyaku else ('見学の日を選ぶ' if word.startswith('ご見学') else 'ご相談の日を選ぶ')
     lead = ('ご希望の日にちと時間を選んでください。こちらから折り返しご連絡して、' + ('ご予約を決めます。' if yoyaku else '日にちを決めます。'))
     data = json.dumps(cal_data(c, P, food), ensure_ascii=False)
+    ep = x.get('form_ep') or ''  # 送り先(予約フォームの受け口。2026/12/5)。空なら今までどおり送ると「準備中」
     return f'''
       <div class="formbox calbox" id="form">
         <div class="form-top"><span>{e(title)}</span><span class="form-sub">日にちを選ぶ</span></div>
-        <form id="rform" class="cal-form" data-cal="{e(data)}" novalidate>
+        <form id="rform" class="cal-form" data-cal="{e(data)}"{f' action="{e(ep)}" method="POST"' if ep else ''} data-endpoint="{e(ep)}" novalidate>
           <p class="form-lead">{e(lead)}</p>
           <div class="cal" aria-label="カレンダー">
             <div class="cal-head"><button type="button" class="cal-prev" aria-label="前の月">‹</button><p class="cal-month" aria-live="polite"></p><button type="button" class="cal-next" aria-label="次の月">›</button></div>
@@ -353,10 +354,12 @@ def calendar(x):
           <fieldset class="cal-times" hidden><legend>ご希望の時間<span class="cal-day"></span></legend><div class="chips"></div></fieldset>
           {f'<fieldset><legend>{e(lg)}{opt}</legend><div class="chips">{menu_chips}</div></fieldset>' if menu_chips else ''}
           {f'<fieldset><legend>人数</legend><div class="chips">{people}</div></fieldset>' if people else ''}
+          <p class="formnote cal-err" role="alert" hidden></p>
           <label class="f-row"><span>お名前<span class="req">必須</span></span><input name="お名前" autocomplete="name"></label>
           <label class="f-row"><span>ご連絡先（電話番号かメール）<span class="req">必須</span></span><input name="ご連絡先" autocomplete="tel" placeholder="例：090-0000-0000"></label>
           <fieldset><legend>連絡がつきやすい時間<span class="opt-label">いくつでも</span></legend><div class="chips">{times}</div></fieldset>
           <label class="f-row"><span>ほかに伝えたいこと<span class="opt-label">なくても可</span></span><textarea name="ほかに伝えたいこと" placeholder="なければ空のままで大丈夫です"></textarea></label>
+          {'<input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" class="gotcha">' if ep else ''}
           <button class="btn btn-main" type="submit">この<wbr>内容で<wbr>送る</button>
           <p class="formnote cal-note" role="status">送ったあと、こちらから折り返しご連絡します。</p>
           <p class="formnote cal-wait" hidden>ネットでの{e("ご予約" if yoyaku else "お申し込み")}は、ただいま準備中です。お手数ですが、{tel_txt}でどうぞ。</p>
@@ -479,13 +482,16 @@ a.mcal-d:hover .w,a.mcal-d:hover .s{color:#fff}
 .mcal-legend span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;border:1px solid var(--primary);background:#fff}
 .mcal-legend .lg-off::before{background:#e0e0e0;border-color:#e0e0e0}
 .calbox .cal-day{color:inherit;opacity:.9}
+.calbox .cal-err{word-break:keep-all;overflow-wrap:anywhere;color:inherit;border:3px solid currentColor;padding:12px 14px;margin:14px 0 0;font-weight:700;font-size:1.05rem}
+/* ↑ 名前・連絡先が空のときの知らせ(2026/12/5) */
+.calbox .form-sent{color:inherit}
 .calbox .cal-wait{color:inherit;border:1px solid currentColor;padding:12px 14px;margin:14px 0 0;line-height:1.8}  /* 送ったあとの「準備中」:暗い地で黒い字になり見えなかった（12/5 お客さん役 うみかぜ松6）。地の字の色に合わせる */
 .cal-grid button.past:disabled{background:#fff;color:#c4c4c4}  /* 過ぎた日はお休みと分ける（お客さん役 12/4 23時「1〜3日は休み?」） */  /* 選んだ日（暗い地の上で読めなかった） */
 .mcal-note{text-align:center;font-size:.82rem;margin:6px 0 0}
 @media (max-width:600px){.mcal-days{gap:3px}.mcal-d{min-height:58px}.mcal-d .n{font-size:1rem}}
 '''
 
-JS = r'''// 松の予約カレンダー(pages_naka.py 2026/12/4・見た目だけの仮)：日にちと時間を選べる。送ると「準備中」と出て、どこにも送らない
+JS = r'''// 松の予約カレンダー(pages_naka.py 2026/12/4・2026/12/5 受け口へ送る)：日にちと時間を選べる。送り先(受け口)があれば送って「届きました」、無ければ「準備中」
 // お休み(整備の箱92)：曜日・第N曜日・日付(臨時休み・祝日)。トップの小さなカレンダー(今日から 2 週間)も同じ決まり。押すと ?d=年-月-日 を付けて予約カレンダーへ
 function calOff(d, dt, today){
   if (dt < today) return true;
@@ -547,7 +553,40 @@ function calOff(d, dt, today){
   });
   prev.addEventListener('click', function(){ if (shift > 0) { shift--; draw(); } });
   next.addEventListener('click', function(){ if (shift < 1) { shift++; draw(); } });
-  f.addEventListener('submit', function(ev){ ev.preventDefault(); var w = f.querySelector('.cal-wait'); if (w) { w.hidden = false; w.setAttribute('role', 'alert'); if (w.scrollIntoView) w.scrollIntoView({block: 'center'}); } });
+  // 送る(2026/12/5):送り先(受け口)があれば、ページを離れずに送って「届きました」。送れなければ、ふつうの送信(受け口の「届きました」の画面)。送り先が無ければ「準備中」
+  var ep = f.getAttribute('data-endpoint'), plain = false, yoyaku = /予約/.test((f.querySelector('.form-lead') || {}).textContent || '');
+  function show(el){ el.hidden = false; if (el.scrollIntoView) el.scrollIntoView({block: 'center'}); }
+  f.addEventListener('input', function(){ var er = f.querySelector('.cal-err'), a = f.querySelector('input[name="お名前"]'), b = f.querySelector('input[name="ご連絡先"]');
+    if (er && !er.hidden && a && b && a.value.replace(/\s/g, '') && b.value.replace(/\s/g, '')) er.hidden = true; });
+  f.addEventListener('submit', function(ev){
+    if (plain) return;
+    ev.preventDefault();
+    if (!ep) { var w = f.querySelector('.cal-wait'); if (w) { w.setAttribute('role', 'alert'); show(w); } return; }
+    var er = f.querySelector('.cal-err'), miss = [];
+    var nm = f.querySelector('input[name="お名前"]'), ct = f.querySelector('input[name="ご連絡先"]');
+    if (nm && !nm.value.replace(/\s/g, '')) miss.push('お名前');
+    if (ct && !ct.value.replace(/\s/g, '')) miss.push('ご連絡先');
+    if (miss.length) { er.innerHTML = '！ ' + miss.join('と') + 'を<wbr>入れて<wbr>ください。'; show(er); ((nm && !nm.value.replace(/\s/g, '')) ? nm : ct).focus(); return; }
+    er.hidden = true;
+    var g = f.querySelector('.gotcha'); if (g && g.value) return;
+    if (!window.XMLHttpRequest || !window.FormData) { plain = true; f.submit(); return; }
+    var bt = f.querySelector('button[type=submit]'), nt = f.querySelector('.cal-note');
+    if (bt) bt.disabled = true; if (nt) nt.textContent = '送っています…';
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', ep, true); xhr.setRequestHeader('Accept', 'application/json');
+    xhr.onreadystatechange = function(){
+      if (xhr.readyState !== 4) return;
+      if (xhr.status >= 200 && xhr.status < 300) {
+        var dd = f.querySelector('input[name="ご希望の日にち"]'), tm = f.querySelector('input[name="時間"]:checked');
+        var when = dd && dd.value ? '<p class="formnote"><b>ご希望：' + dd.value + (tm ? ' ' + tm.value : '') + '</b></p>' : '';
+        f.innerHTML = '<div class="form-sent" role="status" tabindex="-1"><p class="sent-mark" aria-hidden="true">✓</p><h3>届きました</h3>' +
+          '<p class="formnote">お送りいただいた内容は、お店に届きました。</p>' + when +
+          '<p class="formnote">このあと、こちらから折り返しご連絡して、' + (yoyaku ? 'ご予約を決めます。' : '日にちを決めます。') + '</p></div>';
+        var s = f.querySelector('.form-sent'); if (s && s.scrollIntoView) { s.scrollIntoView({block: 'center'}); if (s.focus) s.focus(); }
+      } else { plain = true; if (bt) bt.disabled = false; f.submit(); }
+    };
+    try { xhr.send(new FormData(f)); } catch (err) { plain = true; if (bt) bt.disabled = false; f.submit(); }
+  });
   draw();
   // トップの小さなカレンダーから来たとき(?d=年-月-日)：その日を選んだ形で開く(お休み・過ぎた日・2 か月より先は選ばない)
   var q = /[?&]d=(\d{4})-(\d{1,2})-(\d{1,2})/.exec(location.search || '');

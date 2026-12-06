@@ -545,7 +545,7 @@ def convert(qs, ans):
     feats = [f.strip() for f in A('26').split(',') if f.strip()]
     for f in feats:
         key = next((v for k, v in FEATURES.items() if f.startswith(k)), None)
-        if key == 'form': parts['form'] = {'endpoint': ''}; note['other'].append('26 お問い合わせフォーム → Formspree の送り先（endpoint）を作って入れる。「フォームの管理」月 550円 を見積もりに')
+        if key == 'form': parts['form'] = {'endpoint': ''}; note['other'].append('26 お問い合わせフォーム → 受け口にお店を足して（uketsuke の 1店ふやす手順）、form に "uketsuke": "お店の印" を入れる。「フォームの管理」月 550円 を見積もりに')
         elif key == 'shop': note['other'].append('26 ネットで売る → 商品ページ（ご契約のお店 22,000円〜・5点まで）。商品の名前・金額・写真・特定商取引法の表示を聞いてから parts.shop に書く')
         elif key == 'news': note['other'].append('26 お知らせ → 最初のお知らせの文（日付つき）を 1〜3 件聞いてから parts.news に書く')
         elif key == 'voices': note['other'].append('26 お客様の声 → 実在のお客様の声と掲載の了承（consent）がないと入れられない。了承の取り方を話す')
@@ -566,7 +566,7 @@ def convert(qs, ans):
     # 入口の順（B6）：予約の受け方（24）・予約と問い合わせ（23）の答えに出てきた順に、最初の画面・下の帯・メニューのカードのボタンを並べる（make_site の entry_order）
     eo = entry_keys(rsv + ' ' + main, as_answered=a5)
     if 'form' in eo and 'form' not in parts:  # フォームの部品は足さない（欲しい機能 26 で選んだときだけ）。確かめたい所に出す（別の目 11/28）
-        note['other'].append('24 予約の受け方に「フォーム」があるのに、欲しい機能（26）にお問い合わせフォームがない → 入れるか打ち合わせで決める（入れるなら Formspree の送り先と「フォームの管理」月 550円）')
+        note['other'].append('24 予約の受け方に「フォーム」があるのに、欲しい機能（26）にお問い合わせフォームがない → 入れるか打ち合わせで決める（入れるなら受け口のお店の印と「フォームの管理」月 550円）')
     if not eo and main == '問い合わせがメイン' and 'form' in parts: eo = ['form']
     have = {'form': 'form' in parts, 'tel': bool(c.get('tel')), 'line': bool(c.get('line_url')), 'reserve': bool(c.get('reserve_url')), 'dm': bool(c.get('dm_url'))}
     gone = [k for k in eo if not have[k]]  # まだ無い入口は並びに書かない（make_site も出さない。check_site 18 と食い違わないように）
