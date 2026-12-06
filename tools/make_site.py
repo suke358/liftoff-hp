@@ -219,16 +219,21 @@ def build(c):
     if salon:
         W = dict(W, **SALON_WORDS)
         if 'flow_title' not in c: c['flow_title'] = 'ご来店の流れ'  # 「ご依頼の流れ」でなく（メモリの中だけ。site.json は書きかえない）
+    plan = c.get('page_plan') if (v2 and c.get('page_plan') in ('take', 'matsu')) else None  # 竹・松の中身（2026/12/4 本人「ページが増えた分、中身を薄くしない」。pages_naka.py）。梅・classic は通らない
+    if plan:
+        import pages_naka
+        P, W = pages_naka.prepare(c, P, W, plan, food, salon, has_rsv)
     rsv_title = c.get('reserve_title', W['title'])
     # 飲食で入口がフォームだけのとき、見出し「ご予約」の中身がフォームになる（2026/11/30 想永の通し②）→「ご予約・お問い合わせ」に
     if food and 'form' in P and not (has_rsv or has_line or dm or tel) and rsv_title == 'ご予約': rsv_title = 'ご予約・お問い合わせ'
 
     # ---------- 予約・相談の入口（いま使えるものを先に） ----------
+    tel_lb = '<span class="nw">電話する</span>' if plan else '電話する'  # 幅320で「電話す/る」と切れる（2026/12/4）。竹・松だけ（梅・classic は 1 字も変えない）
     first_btns = []
     if has_rsv: first_btns.append(f'<a class="btn btn-main" {ext(c["reserve_url"])}>{W["rsv_btn"]}</a>')
     if has_line: first_btns.append(f'<a class="btn btn-line" {ext(c["line_url"])}>{LINE_ICON}{W["line_btn"]}</a>')
     if dm: first_btns.append(f'<a class="btn btn-main btn-dm" {ext(dm)}>{IG_ICON}{W["dm_btn"]}</a>')
-    if tel: first_btns.append(f'<a class="btn btn-ghost" href="tel:{tel_d}">電話する <span class="nw">{e(tel)}</span></a>')
+    if tel: first_btns.append(f'<a class="btn btn-ghost" href="tel:{tel_d}">{tel_lb} <span class="nw">{e(tel)}</span></a>')
     # 入口の順（2026/11/25 選ぶ形の3軒 B1）："entry_order": ["form","tel"] のように書くと、最初の画面・下の帯・メニューのカードのボタンをその順に出す。
     # 書かなければ上の今までの並び。書いた入口が先、書かなかった入口は後ろに今までの順で付く。お店に無い入口は出ない
     order = entry_order(c, P)
@@ -236,7 +241,7 @@ def build(c):
         fb = {'reserve': f'<a class="btn btn-main" {ext(c.get("reserve_url"))}>{W["rsv_btn"]}</a>',
               'line': f'<a class="btn btn-line" {ext(c.get("line_url"))}>{LINE_ICON}{W["line_btn"]}</a>',
               'dm': f'<a class="btn btn-main btn-dm" {ext(dm)}>{IG_ICON}{W["dm_btn"]}</a>',
-              'tel': f'<a class="btn btn-ghost" href="tel:{tel_d}">電話する <span class="nw">{e(tel)}</span></a>',
+              'tel': f'<a class="btn btn-ghost" href="tel:{tel_d}">{tel_lb} <span class="nw">{e(tel)}</span></a>',
               'form': f'<a class="btn btn-main" href="#form">{W["form_btn"]}</a>' if 'form' in P else f'<a class="btn btn-main" {ext(c.get("form_url"))}>{W["form_btn"]}</a>'}
         # 最初の画面は先頭の 2 つまで（2026/11/25 夜 整備の箱 34。サロンで 4 つ縦に並んで「ごちゃごちゃ」本人6点）。
         # 残りの入口は「ご予約・ご相談」の欄と下の帯に出る（そちらは今までどおり全部・先の 3 つ）。"hero_entries": 1 で 1 つだけ。entry_order が無いお店は今までどおり
@@ -360,7 +365,7 @@ def build(c):
         <div class="sec-head"><i>{I()}greeting</i><h2>ごあいさつ</h2></div>
         {f'<span class="role">{e(g["role"])}</span>' if g.get("role") else ''}
         <h3>{e(g.get("title",""))}</h3>
-        {''.join(f'<p class="muted">{e(p)}</p>' for p in g.get("text",[]))}
+        {''.join(f'<p class="muted">{e(p)}</p>' for p in g.get("text",[]))}{pages_naka.profile(g) if plan == 'matsu' else ''}
       </div>
     </div>
   </section>'''
@@ -402,7 +407,7 @@ def build(c):
             <h3>{e(m["name"])}</h3>
             {f'<ul class="sub-items">{sub}</ul>' if sub else ''}
             <p>{e(m.get("text",""))}</p>
-            {price}
+            {pages_naka.menu_spec(m, price, plan) if plan else price}
             {ask}
           </div>
         </article>''')
@@ -427,7 +432,7 @@ def build(c):
       <div class="sec-head center"><i>{I()}menu</i><h2>{e(c.get("menu_title","メニュー・料金"))}</h2></div>
       {f'<p class="sec-lead center muted">{e(c["menu_lead"])}</p>' if c.get("menu_lead") else ''}
       <nav class="menu-tabs" aria-label="メニューの種類">{tabs}</nav>
-      <div class="menu-cards n{len(cards)}{' c2' if m2 else ''}">{''.join(cards)}
+      <div class="menu-cards n{len(cards)}{' c2' if m2 else ''}{' detail' if plan else ''}">{''.join(cards)}
       </div>{table}
       <p class="price-note muted center">{e(c.get("menu_note","どれにすればいいか迷うときも、お気軽にご相談ください。"))}</p>
     </div>
@@ -480,7 +485,7 @@ def build(c):
     if v2 and 'form' in P: ways = [w for w in ways if 'href="#form"' not in w] or ways  # 新しい型：フォームはすぐ下に出るので、同じ欄の「フォーム」の箱は出さない（ページを短く）
     if not ways: sys.exit('⚠️ 止めました：連絡の入口（tel・line_url・form・dm_url・reserve_url）が設定に1つもありません（「準備中」の欄は作りません。2026/11/21 ⑥-2）')
     rules = ''.join(f'<li>{e(x)}</li>' for x in c.get('rules', []))
-    ctx = dict(c=c, P=P, I=I, has_line=has_line, tel=tel, tel_d=tel_d, name=name, short=short, food=food, salon=salon)
+    ctx = dict(c=c, P=P, I=I, has_line=has_line, tel=tel, tel_d=tel_d, name=name, short=short, food=food, salon=salon, plan=plan)
     rp = sec_photo('reserve', 'sec-bg')
     reserve_html = f'''
   <section id="reserve" class="sec reserve dark{' has-bg' if rp else ''}">{rp}
@@ -524,12 +529,18 @@ def build(c):
     if tel: foot_rows.append(f'<p><span class="flabel">TEL</span><span><a href="tel:{tel_d}">{e(tel)}</a></span></p>')
     if c.get('hours'): foot_rows.append(f'<p><span class="flabel">営業時間</span><span>{e(c["hours"])}</span></p>')
     if c.get('holiday'): foot_rows.append(f'<p><span class="flabel">定休日</span><span>{e(c["holiday"])}</span></p>')
+    # 店舗情報は 1 か所だけ（2026/12/4 本人 19:20：店舗情報の表と下の黒い帯に、住所・電話・営業時間・定休日が二重に出る）：v2（梅・竹・松）の下の帯は店名と電話だけ。classic は今までどおり
+    if v2: foot_rows = [r for r in foot_rows if '>TEL<' in r]
     # 地図は 1 か所だけ（2026/11/22 本人「Googleマップ 2回でてくる ×」＝壊れ）：店舗情報の「道順を見る」の下に出したときは下の段には出さない。"access_map": false のときだけ下の段に出る
     foot_map = f'<div class="foot-map">{map_iframe}</div>' if map_iframe and not mapf else ''
-    foot_info = f'<div class="foot-grid{" nomap" if not foot_map else ""}"><div class="foot-info"><p class="fname">{e(name)}</p>{"".join(foot_rows)}{route}</div>{foot_map}</div>'
+    # 「道順を見る」は 1 か所だけ（2026/12/3 本人「Googleマップで道順を見るが2箇所あるから、一番下のはいらない」）：v2 は店舗情報の欄だけに出し、下の段には出さない。
+    # classic（今あるお店）は今までどおり下の段にも出す（1 字も変えない）
+    foot_route = '' if v2 else route
+    foot_info = f'<div class="foot-grid{" nomap" if not foot_map else ""}"><div class="foot-info"><p class="fname">{e(name)}</p>{"".join(foot_rows)}{foot_route}</div>{foot_map}</div>'
 
     # ---------- よくある質問 ----------
     faq = ''.join(f'<details><summary><span class="q">Q</span><span>{e(f["q"])}</span></summary><p><span class="a">A</span><span>{e(f["a"])}</span></p></details>' for f in c.get('faq', []))
+    if plan: faq = pages_naka.faq_items(c, plan)  # 竹＝はじめの 6 問・松＝種類ごとに全部（2026/12/4）
     qp = sec_photo('faq')  # よくある質問の横の写真（⑥-2 ネイル8周目。PC は左に縦長・スマホは上に横長の帯）
     faq_html = '' if not has_faq else f'''
   <section id="faq" class="sec faq">
@@ -634,8 +645,13 @@ def build(c):
         if 'events' in P and 'notice' not in pk: pk.insert(0, 'notice')  # events が最上部に出す「次のライブ」の帯は notice の見た目を使う（最後のテスト・バー 2026/11/22）
         css += '\n' + PARTS_CSS['common'] + ''.join('\n' + PARTS_CSS[k] for k in pk)
     if two: css += '\n' + HERO_TWO_CSS  # トップの写真2枚（整備の箱65・本人 12/1 16:00）
+    kd_html = pages_naka.kodawari(c, I, plan) if plan else ''  # お店のこだわり（竹・松だけ）
+    tz_html = pages_naka.teasers(c, I, plan, W, P, tel, tel_d) if plan else ''  # トップの案内・ご予約の帯（竹・松だけ。pages_shop.py がページに振り分ける）
     if v2: css += '\n' + V2_CSS  # 新しい型の上書き（いちばん最後。部品の白いカード・丸い札・角丸もここで外す）
     js = JS
+    if plan: css += '\n' + pages_naka.CSS  # 竹・松の中身の見た目（V2_CSS のあと）
+    if plan == 'matsu' and c.get('_cal'): css += '\n' + pages_naka.CAL_CSS  # トップの小さな予約カレンダー（2026/12/4 23:05）
+    if plan == 'matsu' and 'form' in P: js += '\n' + pages_naka.JS  # 松の予約カレンダー（見た目だけの仮）
     if v2: js += '\n' + V2_JS  # 新しい型：最初の画面が見えている間は下の帯を隠す（2026/11/30）
     if two == 'slide': js += '\n' + HERO_SLIDE_JS  # トップの写真2枚を時間で切り替える（本人 12/1 16:00）
     if P: js += ''.join('\n' + PARTS_JS[k] for k in PART_ORDER if k in P and k in PARTS_JS)
@@ -676,7 +692,7 @@ def build(c):
 </style>
 <script>document.documentElement.className = 'js';</script>{card_js}
 </head>
-<body>
+<body{' class="has-note"' if (v2 and c.get('sample_note')) else ''}>
 <!-- このページは tools/make_site.py で作った（設定：{e(c.get('slug',''))}.json・道具の版 {e(TOOL_VERSION)}）。直すときは設定を直して作り直すか、このファイルを直接直す -->{sample_note}{xp["notice"]}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mk" viewBox="0 0 24 24">{mark}</symbol></svg>
 <header class="head">
@@ -686,7 +702,7 @@ def build(c):
     <button type="button" class="menubtn" aria-expanded="false" aria-controls="gnav"><i aria-hidden="true"></i>メニュー</button>
   </div>
 </header>
-<main id="top">{hero_html}{xp["events"]}{xp["credentials"]}{xp["worries"]}{greet}{xp["strengths"]}{belt_html}{menu_html}{bands[0]}{shop_html}{calc_html}{cases_html}{compare_html}{xp["video"]}{xp["voices"]}{flow_html}{bands[1]}{xp["news"]}{reserve_html}{xp["hours"]}{xp["areas"]}{access_html}{faq_html}{bands[2]}{sns_html}
+<main id="top">{hero_html}{xp["events"]}{xp["credentials"]}{xp["worries"]}{greet}{kd_html}{xp["strengths"]}{belt_html}{menu_html}{bands[0]}{shop_html}{calc_html}{cases_html}{compare_html}{xp["video"]}{xp["voices"]}{flow_html}{bands[1]}{xp["news"]}{reserve_html}{xp["hours"]}{xp["areas"]}{access_html}{faq_html}{bands[2]}{sns_html}{tz_html}
 </main>
 <footer class="foot">
   <div class="wrap">
@@ -1181,7 +1197,10 @@ def heading_font(c):
     if f not in FONT_HEADINGS: sys.exit(f'⚠️ 止めました（何も書きかえていません）："font_heading" に使えない値です → {f}（使えるもの：' + '・'.join(FONT_HEADINGS) + '）')
     return ('var(--gothic)' if f == 'gothic' else 'var(--mincho)'), f == 'hand'
 
-V2_JS = r'''/* 下の帯：最初の画面（ボタンがある）が見えている間は隠す。帯が「選ばれる理由」の 01 などに重ならないように（2026/11/30 聞き取りの通し）。IntersectionObserver の無い古い端末は今までどおり出したまま */
+V2_JS = r'''/* 最初の画面の高さ（2026/12/4）：svh の無い古い iPhone 用に、開いたときの見える高さを --vh に入れる。スクロールでアドレスバーが出入りしても変えない（写真が跳ねない）。向きを変えたときだけ入れ直す */
+(function(){ var r = document.documentElement; function set(){ r.style.setProperty('--vh', (window.innerHeight * 0.01) + 'px'); }
+  set(); window.addEventListener('orientationchange', function(){ setTimeout(set, 300); }); })();
+/* 下の帯：最初の画面（ボタンがある）が見えている間は隠す。帯が「選ばれる理由」の 01 などに重ならないように（2026/11/30 聞き取りの通し）。IntersectionObserver の無い古い端末は今までどおり出したまま */
 (function(){var b=document.querySelector('.spbar'),h=document.querySelector('.hero');
 if(!b||!h||!('IntersectionObserver' in window))return;
 new IntersectionObserver(function(es){if(es[0].isIntersecting){b.classList.add('hide')}else{b.classList.remove('hide')}}).observe(h);})();'''
@@ -1203,7 +1222,10 @@ h1,h2,h3{font-weight:500}
 @media (max-width:860px){
   .sec{padding:36px 0}.sec-head{margin-bottom:16px}
   .price-note{margin-top:16px}
-  .hero.ov .wrap{min-height:500px;min-height:68vh}
+  /* 最初の画面は写真を画面いっぱいに（2026/12/4 本人 17:03。前は 68vh で下の紹介の文が見えていた）。予備の順：とても古い端末＝100vh／svh の無い端末＝開いたときの見える高さ
+     （V2_JS が --vh に入れる。アドレスバーが出入りしても変えないので跳ねない）／新しい端末＝100svh（アドレスバーが出ているときの高さ）。classic のお店はこの CSS を使わない */
+  .hero.ov .wrap{min-height:500px;min-height:100vh;min-height:calc(var(--vh, 1vh) * 100);min-height:100svh}
+  body.has-note .hero.ov .wrap{min-height:calc(100vh - 34px);min-height:calc(var(--vh, 1vh) * 100 - 34px);min-height:calc(100svh - 34px)}  /* 見本の「架空のお店」の帯（sample_note）の分を引く。帯が無い本物のお店は上の行のまま */
   .hero-under .toc,.hero-under .addr,.menu-tabs,.foot nav{display:none}  /* 住所は店舗情報と下の段にある */
   body{line-height:1.85}
   .sec p,.card p,.why p,.steps p,.faq p{font-size:.86rem}
@@ -1832,6 +1854,7 @@ def part_form(x):
     """選んで送れるフォーム：Formspree（endpoint）に送る。欄の名前は日本語（届くメールがそのまま読める）。JS がなくてもふつうに送れる"""
     p = x['P'].get('form')
     if p is None: return ''
+    if x.get('plan') == 'matsu': import pages_naka; return pages_naka.calendar(x)  # 松は予約カレンダー（2026/12/4 決定。本物ができるまで見た目だけの仮）
     c, has_line, tel, name = x['c'], x['has_line'], x['tel'], x['name']
     food = x.get('food')  # 飲食（新しい型）：メニューの相談でなく「ご予約・貸し切りのお問い合わせ」（2026/11/30 想永の通し②）
     salon = x.get('salon') and not food  # サロン（新しい型）：「ご予約フォーム」・ご希望のメニューと日にち（2026/12/01 整備の箱66）
@@ -2687,6 +2710,12 @@ def main():
     conf, outdir = args[0], os.path.expanduser(args[1])
     c = json.load(open(conf, encoding='utf-8'))
     if c.get('pages'): import make_houjin; return make_houjin.main(conf, outdir)  # 法人の型（複数ページ。2026/11/13 段2a）。"pages" がなければ今までどおり
+    # 文の折り返し（BudouX）が無ければ、何も書く前に止まる（2026/12/4 直しモード段1 直し3：こはるを budoux の無い所で作り、見出しが「ペ/ースで。」と言葉の途中で切れた。前は ⚠️ を出して先へ進んでいた）
+    try:
+        import budoux  # noqa: F401
+    except ImportError:
+        sys.exit('⚠️ 止めました（何も書きかえていません）：budoux（文の折り返しの道具）が入っていません。このまま作ると見出しが言葉の途中で切れます\n'
+                 f'   次の一手：pip3 install budoux のあと、もう一度（いま動かしている python：{sys.executable}）')
     # 安全弁（2026/11/21 順0「既存の店を守る」）：公開先のあるサイト（wrangler.jsonc あり）を、前と違う版の道具で作り直すときは止まる（見本帳 samples/ は wrangler.jsonc が無いので止めない）
     p_old = os.path.join(outdir, 'index.html')
     if os.path.exists(p_old) and os.path.exists(os.path.join(outdir, 'wrangler.jsonc')) and '--uwagaki' not in sys.argv:
@@ -2709,6 +2738,8 @@ def main():
     def need(obj, label):
         if obj and obj.get('image') and not os.path.exists(os.path.join(outdir, obj['image'])): lack.append(label + '：' + obj['image'])
     need(c.get('greeting'), 'ごあいさつ')
+    if c.get('page_plan') and isinstance(c.get('kodawari'), dict):  # お店のこだわりの写真（竹・松。2026/12/4）
+        for it in c['kodawari'].get('items') or []: need(it, 'お店のこだわり「' + str(it.get('title') or '') + '」')
     for it in (P.get('belt') or {}).get('items', []): need(it, '写真の帯「' + (it.get('title') or '') + '」')
     cs = P.get('cases') or {}
     for it in cs.get('items', []):
@@ -2722,13 +2753,27 @@ def main():
     try:
         sys.path.insert(0, HERE); import wbr
         s, n = wbr.add_wbr(s); print(f'文の折り返し：{n}か所')
-    except SystemExit:
-        print('⚠️ budoux がないので文の折り返しを入れていません（pip3 install budoux）')
+    except SystemExit:  # 上で確かめているので、ふつうは来ない（来たら作らずに止まる。2026/12/4）
+        sys.exit('⚠️ 止めました（何も書きかえていません）：budoux（文の折り返しの道具）が読めません → pip3 install budoux のあと、もう一度')
     if page_style(c) == 'v2': s = small_an(s)
     p = os.path.join(outdir, 'index.html')
+    # 複数ページ（2026/12/3 ココナラHP 竹=3ページ・松=5ページ）："page_plan" を書いたお店だけ、できた1ページを区画ごとに分ける（pages_shop.py）。書かなければ今までどおり1ページ
+    multi = None
+    if c.get('page_plan'):
+        import pages_shop
+        if c['page_plan'] not in pages_shop.PLANS: sys.exit(f'⚠️ 止めました（何も書きかえていません）："page_plan" は "take"（竹＝3ページ）か "matsu"（松＝5ページ）です（今：{c["page_plan"]}）')
+        if page_style(c) != 'v2': sys.exit('⚠️ 止めました（何も書きかえていません）："page_plan"（複数ページ）は "style": "v2" のお店だけです（classic のお店は1ページのまま）')
+        multi = pages_shop.split(s, c)
     if os.path.exists(p): shutil.copy(p, os.path.join(outdir, 'index.old.html'))
-    open(p, 'w', encoding='utf-8').write(s)
-    print('作りました：', p, f'（道具の版 {TOOL_VERSION}）')
+    if multi:
+        for fn, html_s in multi.items():
+            open(os.path.join(outdir, fn), 'w', encoding='utf-8').write(html_s)
+            print('作りました：', os.path.join(outdir, fn), f'（道具の版 {TOOL_VERSION}）')
+        stale = [f for f in ('menu.html', 'about.html', 'faq.html', 'access.html') if f not in multi and os.path.exists(os.path.join(outdir, f))]
+        if stale: print('⚠️ 前の作りのページが残っています（今の設定では作らないページ）：' + '・'.join(stale) + ' → 公開しないなら _to_delete/ へ動かしてください')
+    else:
+        open(p, 'w', encoding='utf-8').write(s)
+        print('作りました：', p, f'（道具の版 {TOOL_VERSION}）')
     # 「ページが見つかりません」ページ（404.html）。2026/10/21 決定事項 08
     p404 = os.path.join(outdir, '404.html')
     open(p404, 'w', encoding='utf-8').write(build_404(c))
@@ -2738,7 +2783,7 @@ def main():
     if os.path.abspath(conf) != os.path.abspath(keep): shutil.copy(conf, keep); print('設定を置きました：', keep)
     write_cloudflare_files(outdir)
     chk = os.path.join(HERE, 'check_site.py')
-    if os.path.exists(chk): subprocess.call([sys.executable, chk, outdir, '--no-browser'])
+    if os.path.exists(chk): subprocess.call([sys.executable, chk, outdir, '--no-browser'] + (['--all'] if multi else []))  # 複数ページは全部のページを調べる
 
 def build_404(c):
     """「ページが見つかりません」ページ（404.html）。2026/10/21 決定事項 08「404 ページを置く」。

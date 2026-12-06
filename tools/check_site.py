@@ -42,11 +42,12 @@
        site.json に entry_order があるのに、最初の画面のボタンが 3 つ以上（"hero_entries": 1 なら 2 つ以上）→ ❌（2026/11/25 夜 整備の箱 34。サロンで 4 つ並んで「ごちゃごちゃ」）
      ②電話の欄が tel_note なしで、業種の既定の文（make_site.TEL_NOTES）でなく前の「作業中は…」のまま → ⚠️（前の道具で作ったお店があるので止めない。作り直すと直る）
      ③閉じかっこの直前に <wbr>（「)」だけで折り返せる印）→ ❌。ブラウザで、幅 320・390 で「)」「）」が 1 字だけ次の行に落ちている → ❌
+     ④松（page_plan matsu）で予約カレンダーがあるのに、トップの最初の画面のボタン・下の帯の 1 つめがカレンダー（…#form）でない（飲食は電話が先なので、下の帯のどこかにカレンダー）／トップに小さなカレンダー（.mcal）が無い → ❌（2026/12/4 23:05 本人「カレンダー入れたいお店はカレンダーで予約して欲しい」）
   19. 頼みの文（2026/11/28 聞き取りの道具の直し B2）：「(いい感じに言葉を考えてほしい)」「〇〇参照」のような、作る人への頼みの文が公開の文に出ていたら
      2026/12/05 までは ⚠️、そのあとは ❌（フォームの答えをそのまま入れた文を本番に出さない）
 結果: ✅ 問題なし ／ ⚠️ 確かめる ／ ❌ 直す
 """
-import sys, os, re, glob, html
+import sys, os, re, glob, html, datetime
 from html.parser import HTMLParser
 
 # ---- 設定 -------------------------------------------------------------
@@ -490,6 +491,7 @@ def run_static(root):
             if tok and not has: add('❌', '集計', f'{rel}：設定に analytics_token があるのに、Cloudflare Web Analytics の一文がありません（make_site.py で作り直す）')
             elif has: add('✅', '集計', f'{rel}：Cloudflare Web Analytics の一文あり')
         if is_top: check_entries(src, root, rel)  # 入口の順・電話の欄の文・かっこの折り返し（2026/11/25）
+        check_info_once(src, rel, root)  # 店舗情報の二重・案内のカードの絵文字（2026/12/4 本人 19:20）
         # 商品ページの「特定商取引法に基づく表示」に「お問い合わせください」が残っていないか（本物のお店は ❌・見本（sample-note あり）は ⚠️。2026/10/22 マニュアル K）
         tk = re.search(r'<details class="tokushoho".*?</details>', src, re.S)
         if tk:
@@ -503,6 +505,27 @@ def run_static(root):
         add('⚠️', '古いスマホ', f'{os.path.relpath(path, root)}：{name} が {len(ls)} か所（{"・".join(map(str, ls[:8]))}{"…" if len(ls)>8 else ""}行目）… 予備：{fb}')
     if not old_found: add('✅', '古いスマホ', '崩れやすい書き方は見つかりませんでした（予備ありのものは除く）')
     return pages
+
+WEEK1 = lambda: '⚠️' if datetime.date.today() < datetime.date(2026, 12, 11) else '❌'  # 2026/12/4 に足した項目：最初の 1 週間は ⚠️（今あるお店を急に止めない）
+EMOJI_RE = re.compile('[\U0001F300-\U0001FAFF\U00002600-\U000027BF\U0001F000-\U0001F2FF]')
+
+def check_info_once(src, rel, root):
+    """店舗情報は 1 か所だけ（2026/12/4 本人 19:20：店舗情報の表と下の黒い帯に住所・営業時間・定休日が二重）・ページの案内のカードとすぐ行くボタンに絵文字を使わない（「安っぽい」）。
+    下の帯（foot-info）に住所の行があり、同じページに店舗情報の表（section id="access" の dl.info）もあれば知らせる。classic のお店（今までの形）も同じ形なので ⚠️ だけ"""
+    if rel.endswith('index.old.html'): return  # 前の版（公開しない）は見ない
+    acc = re.search(r'<section id="access".*?</section>', src, re.S)
+    foot = re.search(r'<div class="foot-info">(.*?)</div>', src, re.S)
+    if acc and foot and 'class="info"' in acc.group(0):
+        dup = [k for k in ('住所', '営業時間', '定休日') if f'<span class="flabel">{k}</span>' in foot.group(1) and f'<dt>{k}</dt>' in acc.group(0)]
+        if dup:
+            v2 = False
+            try:
+                import json as _json; v2 = (_json.load(open(os.path.join(root, 'site.json'), encoding='utf-8')).get('style') == 'v2')
+            except Exception: pass
+            add(WEEK1() if v2 else '⚠️', '店舗情報', f'{rel}：店舗情報の表と下の帯に同じ内容（' + '・'.join(dup) + '）が二重に出ています（新しい型は下の帯を店名・電話だけに。make_site.py で作り直す）')
+    nav = ''.join(re.findall(r'<ul class="pg-(?:links|jump)">.*?</ul>', src, re.S))
+    em = EMOJI_RE.findall(nav)
+    if em: add(WEEK1(), '絵文字', f'{rel}：ページの案内のカード・すぐ行くボタンに絵文字があります（' + ''.join(dict.fromkeys(em)) + '。日本語の題と細い線で。pages_shop.py で作り直す）')
 
 def check_entries(src, root, rel):
     """入口の順（entry_order）・電話の欄の文・かっこの折り返し（2026/11/25 選ぶ形の3軒 B1・B3・B6。二度目を止める）"""
@@ -526,18 +549,40 @@ def check_entries(src, root, rel):
     # ⓪-2 素材一覧.md で「使わない」とした写真（実在の看板・外国の文字など）がページに無いか（2026/11/30 想永の通し③。前は make_site が読んでいなかった）
     used = sorted({os.path.basename(u) for u in re.findall(r'(?:src|href)="(images/[^"?#]+)"', src) + re.findall(r'url\(["\']?(images/[^"\')?#]+)', src)} & banned)
     if used: add('❌', '素材写真', f'{rel}：素材一覧.md で「使わない」とした写真を使っています → ' + '・'.join(used) + '（写真を差しかえる。素材なら make_site.py で作り直すと外れます）')
+    # ⓪-3 松の予約カレンダーの入口がトップにあるか（2026/12/4 23:05 本人「カレンダー入れたいお店はカレンダーで予約して欲しい」。二度目を止める）
+    cal = c.get('style') == 'v2' and c.get('page_plan') == 'matsu' and not c.get('reserve_url') and os.path.exists(os.path.join(root, 'access.html')) \
+        and 'id="rform"' in open(os.path.join(root, 'access.html'), encoding='utf-8').read()
+    if cal:
+        miss = []
+        if food:  # 飲食の松は電話が先（2026/12/4 本人「飲食は電話を先に」）：下の帯のどこかにカレンダー
+            bar = re.search(r'<nav class="spbar[^"]*"[^>]*>(.*?)</nav>', src, re.S)
+            if not (bar and re.search(r'href="[^"]*#form"', bar.group(1))): miss.append('下の帯')
+        else:
+            m = re.search(r'<div class="hero-btns">\s*<a [^>]*href="([^"]*)"', src)
+            if not (m and m.group(1).endswith('#form')): miss.append('最初の画面のボタン')
+            m = re.search(r'<nav class="spbar[^"]*"[^>]*>\s*<a [^>]*href="([^"]*)"', src)
+            if not (m and m.group(1).endswith('#form')): miss.append('下の帯の 1 つめ')
+        if 'class="mcal"' not in src: miss.append('トップの小さなカレンダー')
+        if miss: add('❌', 'カレンダー', f'{rel}：松の予約カレンダーへの入口がトップにありません → ' + '・'.join(miss) + '（make_site.py で作り直す）')
+        else: add('✅', 'カレンダー', f'{rel}：松の予約カレンダーへ、' + ('下の帯（電話の次）' if food else '最初の画面のボタン・下の帯') + '・トップの小さなカレンダーから行ける')
     # ① 入口の順
-    if c.get('entry_order'):
+    if c.get('entry_order') or cal:
         P = dict(c.get('parts') or {})
         if food and (c.get('tel') or c.get('line_url')) and c.get('food_form') is not True: P.pop('form', None)  # make_site と同じ（飲食は電話か LINE があればフォームなし）
+        if c.get('style') == 'v2' and c.get('page_plan') in ('take', 'matsu') and not c.get('reserve_url'): P.setdefault('form', {})  # 竹・松はフォーム（カレンダー）を必ず置く（pages_naka.prepare と同じ）
         have = {'reserve': c.get('reserve_url'), 'line': c.get('line_url'), 'dm': c.get('dm_url'), 'tel': c.get('tel'), 'form': ('form' in P and P.get('form') is not False) or c.get('form_url')}
-        first = next((k for k in c['entry_order'] if k in have and have[k]), None)
+        if cal:  # 松の予約カレンダーは最初の入口・飲食は電話が先（pages_naka.cal_entry_order と同じ）
+            import pages_naka as _pn; eo = _pn.cal_entry_order(c, food)
+        else: eo = c['entry_order']
+        first = next((k for k in eo if k in have and have[k]), None)
         if first:
             want = {'reserve': c.get('reserve_url'), 'line': c.get('line_url'), 'dm': c.get('dm_url'), 'tel': 'tel:', 'form': '#form' if 'form' in P else c.get('form_url')}[first]
             def ok(h):  # LINE はメニューごとに下書きの文が付くので、line.me の入口なら同じとみる
                 h = h or ''
                 if first == 'tel': return h.startswith('tel:')
                 if first == 'line': return h.startswith('https://line.me')
+                # 複数ページ（竹・松）はフォームが別のページにある：access.html#form も同じとみる（2026/12/4 整備の箱87。前は「#form」と1字同じでないと ❌）
+                if str(want).startswith('#') and re.fullmatch(r'[\w.-]+\.html' + re.escape(str(want)), h): return True
                 return h.split('?')[0] == str(want).split('?')[0]
             got = []
             m = re.search(r'<div class="hero-btns">\s*<a [^>]*href="([^"]*)"', src)
@@ -552,7 +597,7 @@ def check_entries(src, root, rel):
             nb_ = len(re.findall(r'<a\b', hb.group(1))) if hb else 0
             if nb_ > nmax: add('❌', '入口の数', f'{rel}：最初の画面のボタンが {nb_} つあります（entry_order のあるお店は {nmax} つまで。残りはご予約の欄と下の帯へ。make_site.py で作り直す）')
             elif hb: add('✅', '入口の数', f'{rel}：最初の画面のボタンは {nb_} つ（{nmax} つまで）')
-            if got: add('❌', '入口の順', f'{rel}：entry_order の最初は「{first}」なのに、ボタンがちがいます → ' + '／'.join(got) + '（make_site.py で作り直す）')
+            if got: add('❌', '入口の順', f'{rel}：' + ('松の予約カレンダー' if cal else 'entry_order') + f' の最初は「{first}」なのに、ボタンがちがいます → ' + '／'.join(got) + '（make_site.py で作り直す）')
             else: add('✅', '入口の順', f'{rel}：最初の画面・下の帯・メニューのカードのボタンが entry_order の最初（{first}）')
     # ② 電話の欄の文
     if c.get('tel') and not c.get('tel_note'):
@@ -564,6 +609,22 @@ def check_entries(src, root, rel):
         if want and want not in flat and '作業中は出られないことがあります' in flat:
             gy_label = '・'.join(map(str, c['業種'])) if isinstance(c.get('業種'), list) else (c.get('業種') or c.get('kind'))
             add('⚠️', '電話の文', f'{rel}：電話の欄が前の文「作業中は…」のままです（業種「{gy_label}」の文は「{want[:16]}…」。make_site.py で作り直すか tel_note を書く）')
+
+# ボタンの短い言葉（電話する・予約する など）が 2 行に切れていないか（2026/12/4 幅320で最初の画面のボタンが「電話す/る」。二度目を止める）
+CUT_JS = r"""() => { const out=[]; const words=['電話する','予約する','相談する','送る'];
+ document.querySelectorAll('a.btn,button.btn,.spbar a').forEach(el=>{ const r0=el.getBoundingClientRect(); if(!r0.width) return;
+  const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT); let n; let txt='', nodes=[];
+  while((n=w.nextNode())){ nodes.push([n,txt.length]); txt+=n.data; }
+  for(const wd of words){ let i=txt.indexOf(wd); if(i<0) continue; const tops=new Set();
+   for(let k=i;k<i+wd.length;k++){ const nd=nodes.filter(x=>x[1]<=k).pop(); const r=document.createRange(); r.setStart(nd[0],k-nd[1]); r.setEnd(nd[0],k-nd[1]+1); const a=r.getClientRects()[0]; if(a&&a.width) tops.add(Math.round(a.top)); }
+   if(tops.size>1) out.push(el.innerText.replace(/\s+/g,'').slice(0,16)); } });
+ return [...new Set(out)].slice(0,5); }"""
+
+# ページの案内のカード（.pg-links）：同じ列の中で高さがそろうか・説明（.ps）が 1 行か（2026/12/4 本人 19:20「よくある質問だけ 2 行に折れて高さがそろわない」）
+CARD_JS = r"""() => { const out=[]; document.querySelectorAll('.pg-links').forEach(ul=>{ const as=[...ul.querySelectorAll('a')]; if(!as.length) return;
+  const hs=as.map(a=>Math.round(a.getBoundingClientRect().height)); if(Math.max(...hs)-Math.min(...hs)>2) out.push('高さ '+hs.join('/'));
+  as.forEach(a=>{ const ps=a.querySelector('.ps'); if(!ps) return; const lh=parseFloat(getComputedStyle(ps).lineHeight)||20; if(ps.scrollWidth>ps.clientWidth+1||ps.getBoundingClientRect().height>lh*1.5) out.push('説明が1行に収まらない：'+ps.textContent); }); });
+ return [...new Set(out)].slice(0,5); }"""
 
 PAREN_JS = r"""() => { const out=[]; const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); let n;
  while((n=w.nextNode())){ const el=n.parentElement; if(!el||!/[)）]/.test(n.data)) continue;
@@ -635,12 +696,24 @@ def run_browser(root):
         add('⚠️', 'はみ出し', 'ブラウザが使えないので、はみ出しは調べていません（Claude の作業場所で調べる）'); return
     top = 'file://' + os.path.abspath(os.path.join(root, 'index.html'))
     a1 = is_a1trace(open(os.path.join(root, 'index.html'), encoding='utf-8', errors='ignore').read())
-    bad = []; a1_bad = {}; thin = {}; paren = {}
+    # 複数ページ（竹・松。--all のとき）は、同じフォルダの全部のページで、はみ出しとボタンの字の切れを見る（2026/12/4。前はトップだけ）
+    subs = []
+    if '--all' in sys.argv:
+        subs = sorted(f for f in os.listdir(root) if f.endswith('.html') and f not in ('index.html', '404.html', 'index.old.html'))
+    bad = []; a1_bad = {}; thin = {}; paren = {}; cut = {}; cards = {}
     with sync_playwright() as pw:
         b = pw.chromium.launch()
         for w in WIDTHS:
+          for fn in ['index.html'] + subs:
             pg = b.new_page(viewport={'width': w, 'height': 800}, is_mobile=w < 760, has_touch=w < 760)
-            pg.goto(top); pg.wait_for_timeout(600)
+            pg.goto('file://' + os.path.abspath(os.path.join(root, fn))); pg.wait_for_timeout(600)
+            for line in pg.evaluate(CUT_JS): cut.setdefault(line, []).append(f'{fn}・幅{w}')
+            if w in (390, 1280):  # ページの案内のカードの高さがそろうか・説明が 1 行か（2026/12/4 本人 19:20）
+                for line in pg.evaluate(CARD_JS): cards.setdefault(line, []).append(f'{fn}・幅{w}')
+            if fn != 'index.html':
+                sw = pg.evaluate('document.documentElement.scrollWidth')
+                if sw > w + 1: bad.append(f'{fn} 幅{w}：{sw}px')
+                pg.close(); continue
             sw = pg.evaluate('document.documentElement.scrollWidth')
             if sw > w + 1:
                 who = pg.evaluate("""(w)=>[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();const cs=getComputedStyle(e);return r.right>w+1&&cs.position!=='fixed'&&r.width>0}).slice(0,3).map(e=>e.tagName.toLowerCase()+(e.className?'.'+String(e.className).split(' ')[0]:'')).join(' / ')""", w)
@@ -654,6 +727,11 @@ def run_browser(root):
                 for line in pg.evaluate(THIN_JS, THIN_MIN): thin.setdefault(line, []).append(str(w))
             pg.close()
         b.close()
+    if cards: add(WEEK1(), 'ページの案内', 'ページの案内のカードの高さがそろっていません → ' + '／'.join(f'{k}（{"・".join(v[:3])}）' for k, v in cards.items()) + '（説明を 1 行に収まる短さに。pages_shop.py の GUIDE）')
+    elif subs: add('✅', 'ページの案内', 'ページの案内のカードは高さがそろい、説明は 1 行（幅 390・1280）')
+    # ボタンの字：最初の1週間は ⚠️（今あるお店を急に止めない。12/11 から ❌）
+    if cut: add('⚠️' if datetime.date.today() < datetime.date(2026, 12, 11) else '❌', 'ボタンの字', 'ボタンの言葉が途中で切れています → ' + '／'.join(f'{k}（{"・".join(v[:3])}）' for k, v in cut.items()) + '（「電話す/る」など。make_site.py の .nw で包む）')
+    else: add('✅', 'ボタンの字', 'ボタンの「電話する」などが途中で切れる所なし（幅 ' + '・'.join(map(str, WIDTHS)) + '）')
     if bad: add('❌', 'はみ出し', '横にはみ出しています → ' + '、'.join(bad))
     else: add('✅', 'はみ出し', '幅 ' + '・'.join(map(str, WIDTHS)) + ' ではみ出しなし')
     if paren: add('❌', 'かっこ', '「)」が 1 字だけ次の行に落ちています → ' + '／'.join(f'{k}（幅{"・".join(v)}）' for k, v in paren.items()) + '（make_site.py で作り直す。wbr.py が閉じかっこを前の字とくっつける）')
