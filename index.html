@@ -41,18 +41,18 @@
 <link rel="stylesheet" href="kimari.css">
 <style>
 body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
-.hero{background:#18222E;color:#F4F0E8;padding:160px 0 120px;overflow:hidden}
-.hero-in{display:flex;align-items:center;justify-content:space-between}
-.hero-tx{width:44%}
+.hero{background:#18222E;color:#F4F0E8;padding:80px 0 120px;overflow:hidden}
+/* 写真は画面の幅いっぱい・下は紺に溶ける・その下に見出し(12/8 本人:今の本番トップと同じ見せ方。パソコンとスマホの両方) */
+.hero-photo{display:block;position:relative;height:0;padding-top:34%;background:#18222E url("img/hero-tsukue-pc.jpg") center 62%/cover no-repeat}
+.hero-photo:after{content:"";position:absolute;left:0;right:0;bottom:0;height:45%;background:linear-gradient(180deg,rgba(24,34,46,0) 0%,rgba(24,34,46,.6) 55%,rgba(24,34,46,1) 100%)}
+.hero-photo .photo-note{position:absolute;right:12px;top:10px;z-index:1;font-size:11px;line-height:1.6;color:#FFFFFF;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.hero-in{position:relative;margin-top:-40px}
+.hero-tx{max-width:640px}
 .hero h1{font-size:48px;font-size:clamp(29px,3.6vw,48px);margin-bottom:28px}
 .hero .lead{max-width:26em;margin-bottom:28px}
 .hero .kingaku{font-size:14px;color:#C9CED6;border-top:1px solid rgba(244,240,232,.2);padding-top:16px;margin-bottom:36px;max-width:28em}
 .hero .kingaku b{color:#F4F0E8;font-size:15px}
 .hero .yaji{margin-left:32px;color:#F4F0E8}
-.hero-ph{width:52%}
-.hero-shashin{display:block;box-shadow:0 18px 40px rgba(14,21,29,.35)}
-.hero-shashin img{display:block;width:100%;height:auto;border-radius:2px}
-.sp-mihon .kumi-cap{margin:10px 0 24px}
 .nayami{display:flex;justify-content:space-between;align-items:flex-start}
 .nayami-h{width:36%}.nayami-b{width:56%}
 .nayami-b .ichiran li{font-family:"Shippori Mincho",serif;font-size:18px;letter-spacing:.06em;line-height:1.8}
@@ -80,11 +80,14 @@ body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
 .ryokin-ichi dd small{font-family:"Noto Sans JP",sans-serif;font-size:13px;margin-left:4px}
 .ryokin-ichi .chiisa{margin-top:16px}
 @media (max-width:767px){
- .hero{padding:112px 0 72px}.hero-in{display:block}.hero-tx,.hero-ph{width:auto}
+ .hero{padding:64px 0 72px}
+ .hero-photo{padding-top:66.7%}
+ .hero-photo:after{height:30%}
+ .hero-photo .photo-note{top:8px;right:10px}
+ .hero-in{margin-top:-8px}
  .hero h1{font-size:29px;margin-bottom:20px}
  .hero .sp-mihon{margin:8px 0 32px}
  .hero .btn{display:block}.hero .yaji{margin:16px 0 0}
- .hero-ph{display:none}
  .nayami,.mihon-h,.koushin,.houjin,.ryokin-ichi{display:block}
  .nayami-h,.nayami-b,.koushin-tx,.koushin-line,.houjin-tx,.houjin-ph{width:auto}
  .nayami-b,.koushin-line,.houjin-ph{margin-top:32px}
@@ -100,16 +103,16 @@ body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
 <a class="skip" href="#main">本文へ</a>
 <section class="hero ura">
 <header class="hd"><div class="wrap hd-in"><a class="logo" href="./"><img src="img/logo-liftoff-white-20261114.png" alt="Lift-Off ホームページ制作" width="243" height="168"></a><nav class="gnav" aria-label="ページの一覧"><a href="samples/">見本</a><a href="dekiru/">できること</a><a href="ryokin/">料金</a><a href="nagare/">流れと質問</a><a class="soudan" href="soudan/">ご相談</a></nav><button class="menu" id="menu-btn" type="button" aria-expanded="false" aria-controls="spnav">メニュー</button></div><nav class="spnav" id="spnav" aria-label="メニュー"><a href="">ホーム</a><a href="samples/">見本</a><a href="dekiru/">できること</a><a href="ryokin/">料金</a><a href="nagare/">流れと質問</a><a href="soudan/">ご相談</a></nav></header>
+<div class="hero-photo" role="img" aria-label="机の上のノートパソコンとスマホ"><span class="photo-note">※写真は<wbr>イメージです</span></div>
 <div class="wrap hero-in" id="main">
  <div class="hero-tx">
   <span class="soe">防府市の<wbr>ホームページ制作・WEB担当者代行</span>
   <h1>お店の<wbr>ホームページ、<br>作ったあとも<br>引き<wbr>受けます。</h1>
-  <div class="sp-only sp-mihon"><span class="hero-shashin"><img src="img/top-pcsp-20261208.jpg" alt="机の上のパソコンとスマホ（パソコンに打ち合わせの写真、スマホにお店の見本の画面）" width="1280" height="800"></span><span class="kumi-cap">パソコン：打ち合わせの<wbr>イメージ／スマホ：お店の<wbr>見本<wbr>（架空の喫<span class="nw">茶）</span>。<wbr>写真は<wbr>フリー素材です</span><a class="btn btn-shu" href="soudan/">まずは<wbr>相談する<wbr>（無料・お気軽<span class="nw">に）</span></a></div>
+  <div class="sp-only sp-mihon"><a class="btn btn-shu" href="soudan/">まずは<wbr>相談する<wbr>（無料・お気軽<span class="nw">に）</span></a></div>
   <p class="lead">作って<wbr>終わりに<wbr>せず、<wbr>お休みの<wbr>お知らせや<wbr>メニューの<wbr>変更も、<wbr>LINEや<wbr>電話で<wbr>ひと<wbr>言いただければ<wbr>こちらで<wbr>直します。<wbr>パソコンが<wbr>苦手でも<wbr>大丈夫です。</p>
   <p class="kingaku"><b>月額 5,500円から</b>　初期費用 98,000円<wbr>（税<span class="nw">込）</span><br>更新は<wbr>月2回まで<wbr>月額に<wbr>込み／契約の<wbr>縛りなし</p>
   <a class="btn btn-shu pc-only" href="soudan/">まずは<wbr>相談する<wbr>（無料・お気軽<span class="nw">に）</span></a><a class="yaji" href="samples/">見本を見る</a>
  </div>
- <div class="hero-ph"><span class="hero-shashin"><img src="img/top-pcsp-20261208.jpg" alt="机の上のパソコンとスマホ（パソコンに打ち合わせの写真、スマホにお店の見本の画面）" width="1280" height="800"></span><span class="kumi-cap">パソコン：打ち合わせの<wbr>イメージ／スマホ：お店の<wbr>見本<wbr>（架空の喫<span class="nw">茶）</span>。<wbr>写真は<wbr>フリー素材です</span></div>
 </div>
 </section>
 <section class="obi">

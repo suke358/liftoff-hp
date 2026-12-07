@@ -244,20 +244,20 @@ def houjin_card(r):
 
 # ───────── 1. トップ ─────────
 TOP_MIHON = ['cafe', 'relax']
-TOP_SHASHIN = 'top-pcsp-20261208.jpg'  # 最初の画面の写真(12/8 2回目)。机のパソコン(打ち合わせの写真)とスマホ(喫茶こもれびの見本)。変えるときは名前も変える
+TOP_SHASHIN = 'hero-tsukue-pc.jpg'  # 最初の画面の写真(12/8 本人:今の本番トップと同じ写真=机の上のノートパソコンとスマホ・画面は空。素材一覧.md の liftoff-hp/img/hero-tsukue-pc.jpg)
 TOP_CSS = '''
-.hero{background:#18222E;color:#F4F0E8;padding:160px 0 120px;overflow:hidden}
-.hero-in{display:flex;align-items:center;justify-content:space-between}
-.hero-tx{width:44%}
+.hero{background:#18222E;color:#F4F0E8;padding:80px 0 120px;overflow:hidden}
+/* 写真は画面の幅いっぱい・下は紺に溶ける・その下に見出し(12/8 本人:今の本番トップと同じ見せ方。パソコンとスマホの両方) */
+.hero-photo{display:block;position:relative;height:0;padding-top:34%;background:#18222E url("%IMG%") center 62%/cover no-repeat}
+.hero-photo:after{content:"";position:absolute;left:0;right:0;bottom:0;height:45%;background:linear-gradient(180deg,rgba(24,34,46,0) 0%,rgba(24,34,46,.6) 55%,rgba(24,34,46,1) 100%)}
+.hero-photo .photo-note{position:absolute;right:12px;top:10px;z-index:1;font-size:11px;line-height:1.6;color:#FFFFFF;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.hero-in{position:relative;margin-top:-40px}
+.hero-tx{max-width:640px}
 .hero h1{font-size:48px;font-size:clamp(29px,3.6vw,48px);margin-bottom:28px}
 .hero .lead{max-width:26em;margin-bottom:28px}
 .hero .kingaku{font-size:14px;color:#C9CED6;border-top:1px solid rgba(244,240,232,.2);padding-top:16px;margin-bottom:36px;max-width:28em}
 .hero .kingaku b{color:#F4F0E8;font-size:15px}
 .hero .yaji{margin-left:32px;color:#F4F0E8}
-.hero-ph{width:52%}
-.hero-shashin{display:block;box-shadow:0 18px 40px rgba(14,21,29,.35)}
-.hero-shashin img{display:block;width:100%;height:auto;border-radius:2px}
-.sp-mihon .kumi-cap{margin:10px 0 24px}
 .nayami{display:flex;justify-content:space-between;align-items:flex-start}
 .nayami-h{width:36%}.nayami-b{width:56%}
 .nayami-b .ichiran li{font-family:"Shippori Mincho",serif;font-size:18px;letter-spacing:.06em;line-height:1.8}
@@ -285,11 +285,14 @@ TOP_CSS = '''
 .ryokin-ichi dd small{font-family:"Noto Sans JP",sans-serif;font-size:13px;margin-left:4px}
 .ryokin-ichi .chiisa{margin-top:16px}
 @media (max-width:767px){
- .hero{padding:112px 0 72px}.hero-in{display:block}.hero-tx,.hero-ph{width:auto}
+ .hero{padding:64px 0 72px}
+ .hero-photo{padding-top:66.7%}
+ .hero-photo:after{height:30%}
+ .hero-photo .photo-note{top:8px;right:10px}
+ .hero-in{margin-top:-8px}
  .hero h1{font-size:29px;margin-bottom:20px}
  .hero .sp-mihon{margin:8px 0 32px}
  .hero .btn{display:block}.hero .yaji{margin:16px 0 0}
- .hero-ph{display:none}
  .nayami,.mihon-h,.koushin,.houjin,.ryokin-ichi{display:block}
  .nayami-h,.nayami-b,.koushin-tx,.koushin-line,.houjin-tx,.houjin-ph{width:auto}
  .nayami-b,.koushin-line,.houjin-ph{margin-top:32px}
@@ -301,16 +304,16 @@ TOP_CSS = '''
 }
 '''
 TOP_BODY = '''<section class="hero ura">
-''' + '%HEADER%' + '''<div class="wrap hero-in" id="main">
+''' + '%HEADER%' + '''%SHASHIN%
+<div class="wrap hero-in" id="main">
  <div class="hero-tx">
   <span class="soe">防府市のホームページ制作・WEB担当者代行</span>
   <h1>お店のホームページ、<br>作ったあとも<br>引き受けます。</h1>
-  <div class="sp-only sp-mihon">%SHASHIN%<a class="btn btn-shu" href="{R}soudan/">まずは相談する（無料・お気軽に）</a></div>
+  <div class="sp-only sp-mihon"><a class="btn btn-shu" href="{R}soudan/">まずは相談する（無料・お気軽に）</a></div>
   <p class="lead">作って終わりにせず、お休みのお知らせやメニューの変更も、LINEや電話でひと言いただければこちらで直します。パソコンが苦手でも大丈夫です。</p>
   <p class="kingaku"><b>月額 {¥std_getsu}から</b>　初期費用 {¥shoki}（税込）<br>更新は月2回まで月額に込み／契約の縛りなし</p>
   <a class="btn btn-shu pc-only" href="{R}soudan/">まずは相談する（無料・お気軽に）</a><a class="yaji" href="{R}samples/">見本を見る</a>
  </div>
- <div class="hero-ph">%SHASHIN%</div>
 </div>
 </section>
 <section class="obi">
@@ -361,11 +364,9 @@ TOP_BODY = '''<section class="hero ura">
 
 def make_top():
     r = ''
-    # 最初の画面の写真(12/8 本人:机の上のパソコンとスマホのフリー素材の写真に、パソコン=打ち合わせの写真・スマホ=喫茶こもれびの見本をはめこんだもの。
-    # 素材一覧.md の WEB制作/web_pc_sp_desk_front.jpg・web_uchiawase_table_phone.jpg。はめこみの台本は ~/src/_素材写真/_候補一覧/hamekomi_20261208.py)
+    # 最初の画面の写真(12/8 本人:周防設備工業の見本の画面をやめ、今の本番トップと同じ写真に。画面には何もはめこまない。「※写真はイメージです」も本番と同じく写真の上に)
     USED_IMG.add(TOP_SHASHIN)
-    shashin = ('<span class="hero-shashin"><img src="%simg/%s" alt="机の上のパソコンとスマホ（パソコンに打ち合わせの写真、スマホにお店の見本の画面）" width="1280" height="800"></span>'
-               '<span class="kumi-cap">パソコン：打ち合わせのイメージ／スマホ：お店の見本（架空の喫茶）。写真はフリー素材です</span>') % (r, TOP_SHASHIN)
+    shashin = '<div class="hero-photo" role="img" aria-label="机の上のノートパソコンとスマホ"><span class="photo-note">※写真はイメージです</span></div>'
     k2 = kumi(r, 'houjin-pc-works.jpg', 'houjin-sp.jpg', '会社の見本の画面', 'パソコン：会社の実績のページ／スマホ：会社のトップ（どちらも架空の会社）')
     # トップに出す見本(会社+お店2つ)。名前と雰囲気は samples_list.json から
     cards = houjin_card(r) + ''.join(card(r, d, SAMPLE[d]['name'], SAMPLE[d]['mood']) for d in TOP_MIHON)
@@ -373,7 +374,7 @@ def make_top():
     # トップだけ:main の目印は最初の画面の中
     page('top', 'Lift-Off｜防府のお店のホームページ制作・WEB担当者代行',
          '山口県防府市で、お店・事業者のホームページを作り、毎月の更新まで引き受けます。料金はすべて税込。',
-         TOP_CSS, body, r=r, dark=True)
+         TOP_CSS.replace('%IMG%', '%simg/%s' % (r, TOP_SHASHIN)), body, r=r, dark=True)
 
 
 # ───────── 2. 見本帳 ─────────
