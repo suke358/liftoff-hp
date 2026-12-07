@@ -533,11 +533,11 @@ function calOff(d, dt, today){
 function calIso(dt){ var mm = dt.getMonth() + 1, dd = dt.getDate(); return dt.getFullYear() + '-' + (mm < 10 ? '0' : '') + mm + '-' + (dd < 10 ? '0' : '') + dd; }
 function calDate(iso){ var p = String(iso).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
 // 空きを読む(8 秒で読めなければ今までの形のまま)。読めたら {today, last, paused, map:{年-月-日: {slots, free}}}
-function calGet(url, cb){
-  if (!url || !window.XMLHttpRequest || !window.JSON) return;
+function calGet(url, cb, ng){
+  if (!url || !window.XMLHttpRequest || !window.JSON) { if (ng) ng(); return; }
   var x = new XMLHttpRequest(), done = false;
-  function fin(j){ if (done) return; done = true; if (j && j.ok && j.ready && j.days) { var m = {}; for (var i = 0; i < j.days.length; i++) m[j.days[i].d] = j.days[i]; j.map = m; cb(j); } }
-  try { x.open('GET', url, true); x.timeout = 8000; } catch (e) { return; }
+  function fin(j){ if (done) return; done = true; if (j && j.ok && j.ready && j.days) { var m = {}; for (var i = 0; i < j.days.length; i++) m[j.days[i].d] = j.days[i]; j.map = m; cb(j); } else if (ng) ng(); }
+  try { x.open('GET', url, true); x.timeout = 8000; } catch (e) { if (ng) ng(); return; }
   x.onreadystatechange = function(){ if (x.readyState !== 4) return; var j = null; if (x.status === 200) { try { j = JSON.parse(x.responseText); } catch (e) {} } fin(j); };
   try { x.send(); } catch (e) {}
 }
@@ -677,6 +677,9 @@ function calMark(day){ if (!day) return ''; var f = day.free, n = day.slots.leng
     if (qd.getDate() === +q[3] && sh >= 0 && sh <= maxShift && ok) { shift = sh; pick(qd.getFullYear() + '-' + (qd.getMonth() + 1) + '-' + qd.getDate(), String(qd.getDay())); }
   }
   fromQuery();
+  // 空きを読むあいだは「読みこんでいます」にして、古い説明文(折り返し)を一瞬見せない(本人の iPhone の試し 12/7)。読めなければ元の文に戻す
+  var ld0 = f.querySelector('.form-lead'), oldLead = ld0 ? ld0.textContent : '';
+  if (ld0 && f.getAttribute('data-api')) ld0.textContent = '空いている日にちを読みこんでいます…';
   function load(after){
     calGet(f.getAttribute('data-api'), function(j){
       var first = !live; live = j; today = calDate(j.today);
@@ -692,7 +695,7 @@ function calMark(day){ if (!day) return ''; var f = day.free, n = day.slots.leng
         draw(); if (!picked) fromQuery();
       } else draw();
       if (after) after();
-    });
+    }, function(){ if (!live && ld0) ld0.textContent = oldLead; });
   }
   load();
 })();'''

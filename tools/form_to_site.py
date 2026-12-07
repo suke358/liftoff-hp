@@ -537,7 +537,7 @@ def convert(qs, ans):
     if main == '予約がメイン' and rsv == '使わない': note['conflict'].append('予約がメインなのに、予約の受け方が「使わない」')
     if main == '予約がメイン' and not (c.get('tel') or c.get('line_url')) and not rsv.startswith('今使'): note['conflict'].append('予約がメインなのに、電話も LINE もない（予約の入口がない）')
     if main == '問い合わせがメイン' and 'お問い合わせフォーム' not in A('26') and not (c.get('tel') or c.get('line_url')): note['conflict'].append('問い合わせがメインなのに、電話・LINE・フォームのどれもない')
-    if rsv.startswith('ネットで受けたい(決まった') or rsv.startswith('ネットで受けたい（決まった'): note['other'].append('24 ネット予約（決まった時間を選ぶだけ）→ 予約カレンダー（ご契約のお店 初期 22,000円〜＋月 1,100円）の候補。見積もりに入れるか決める')
+    if rsv.startswith('ネットで受けたい(決まった') or rsv.startswith('ネットで受けたい（決まった'): note['other'].append('24 ネット予約（決まった時間を選ぶだけ）→ 予約カレンダー（ご契約のお店 初期 22,000円〜＋月 3,300円。松のプランは込み）の候補。見積もりに入れるか決める')
     elif rsv.startswith('ネットで受けたい'): note['conflict'].append('ネット予約で「複雑」（メニューの組み合わせ・担当者を選ぶ）を選んでいる → 作る前に金額を伝える（料金表の決まり）')
     elif rsv.startswith('今使っている'): note['other'].append('24 今使っている予約サービスがある → その URL を聞いて reserve_url に入れる')
     inc = A('25')
