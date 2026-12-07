@@ -244,6 +244,7 @@ def houjin_card(r):
 
 # ───────── 1. トップ ─────────
 TOP_MIHON = ['cafe', 'relax']
+TOP_SHASHIN = 'top-uchiawase-20261208.jpg'  # 最初の画面の写真(12/8)。変えるときは名前も変える
 TOP_CSS = '''
 .hero{background:#18222E;color:#F4F0E8;padding:160px 0 120px;overflow:hidden}
 .hero-in{display:flex;align-items:center;justify-content:space-between}
@@ -254,6 +255,9 @@ TOP_CSS = '''
 .hero .kingaku b{color:#F4F0E8;font-size:15px}
 .hero .yaji{margin-left:32px;color:#F4F0E8}
 .hero-ph{width:52%}
+.hero-shashin{display:block;box-shadow:0 18px 40px rgba(14,21,29,.35)}
+.hero-shashin img{display:block;width:100%;height:auto;border-radius:2px}
+.sp-mihon .kumi-cap{margin:10px 0 24px}
 .nayami{display:flex;justify-content:space-between;align-items:flex-start}
 .nayami-h{width:36%}.nayami-b{width:56%}
 .nayami-b .ichiran li{font-family:"Shippori Mincho",serif;font-size:18px;letter-spacing:.06em;line-height:1.8}
@@ -301,12 +305,12 @@ TOP_BODY = '''<section class="hero ura">
  <div class="hero-tx">
   <span class="soe">防府市のホームページ制作・WEB担当者代行</span>
   <h1>お店のホームページ、<br>作ったあとも<br>引き受けます。</h1>
-  <div class="sp-only sp-mihon">%KUMI%<a class="btn btn-shu" href="{R}soudan/">まずは相談する（無料・お気軽に）</a></div>
+  <div class="sp-only sp-mihon">%SHASHIN%<a class="btn btn-shu" href="{R}soudan/">まずは相談する（無料・お気軽に）</a></div>
   <p class="lead">作って終わりにせず、お休みのお知らせやメニューの変更も、LINEや電話でひと言いただければこちらで直します。パソコンが苦手でも大丈夫です。</p>
   <p class="kingaku"><b>月額 {¥std_getsu}から</b>　初期費用 {¥shoki}（税込）<br>更新は月2回まで月額に込み／契約の縛りなし</p>
   <a class="btn btn-shu pc-only" href="{R}soudan/">まずは相談する（無料・お気軽に）</a><a class="yaji" href="{R}samples/">見本を見る</a>
  </div>
- <div class="hero-ph">%KUMI%<span class="kumi-cap">パソコン：会社の見本（架空の周防設備工業）／スマホ：お店の見本（架空の喫茶）</span></div>
+ <div class="hero-ph">%SHASHIN%</div>
 </div>
 </section>
 <section class="obi">
@@ -357,11 +361,14 @@ TOP_BODY = '''<section class="hero ura">
 
 def make_top():
     r = ''
-    k = kumi(r, 'houjin-pc.jpg', 'mihon/cafe-sp.jpg', '見本の画面')
+    # 最初の画面の写真(12/8 本人:周防設備工業の見本の画面から、顔の写らない打ち合わせのフリー素材の写真に。素材一覧.md の WEB制作/web_uchiawase_table_phone.jpg)
+    USED_IMG.add(TOP_SHASHIN)
+    shashin = ('<span class="hero-shashin"><img src="%simg/%s" alt="打ち合わせの机の上（スマホとコーヒー）" width="1280" height="960"></span>'
+               '<span class="kumi-cap">打ち合わせのイメージ（写真はフリー素材です）</span>') % (r, TOP_SHASHIN)
     k2 = kumi(r, 'houjin-pc-works.jpg', 'houjin-sp.jpg', '会社の見本の画面', 'パソコン：会社の実績のページ／スマホ：会社のトップ（どちらも架空の会社）')
     # トップに出す見本(会社+お店2つ)。名前と雰囲気は samples_list.json から
     cards = houjin_card(r) + ''.join(card(r, d, SAMPLE[d]['name'], SAMPLE[d]['mood']) for d in TOP_MIHON)
-    body = TOP_BODY.replace('%HEADER%', header('top', r, dark=True)).replace('%KUMI%', k).replace('%KUMI2%', k2).replace('%CARDS%', cards).replace('%N_SAMPLES%', str(len(SL)))
+    body = TOP_BODY.replace('%HEADER%', header('top', r, dark=True)).replace('%SHASHIN%', shashin).replace('%KUMI2%', k2).replace('%CARDS%', cards).replace('%N_SAMPLES%', str(len(SL)))
     # トップだけ:main の目印は最初の画面の中
     page('top', 'Lift-Off｜防府のお店のホームページ制作・WEB担当者代行',
          '山口県防府市で、お店・事業者のホームページを作り、毎月の更新まで引き受けます。料金はすべて税込。',
