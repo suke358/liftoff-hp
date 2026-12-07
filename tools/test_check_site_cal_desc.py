@@ -18,5 +18,7 @@ for name, ok in [('つないだ松で「平日は19時まで」→ ⚠️', len(
                  ('つないでいないお店で「19時」→ 出ない', run('平日は19時まで。', False) == []),
                  ('「10:00」の形も見る', len(run('10:00から営業', True)) == 1)]:
     print(('OK ' if ok else 'NG ') + name); ng += 0 if ok else 1
+cs.results.clear(); cs.check_cal_desc('<span class="cal-hrs" data-k="hours" data-api="x">a</span><section id="hours" class="sec hrs-sec">', 'access.html')
+ok = any('営業時間の部品' in r[2] for r in cs.results); print(('OK ' if ok else 'NG ') + 'つないだ松に営業時間の部品(決まった時間の表)があれば ⚠️'); ng += 0 if ok else 1
 print('合格' if not ng else f'不合格 {ng}')
 sys.exit(1 if ng else 0)

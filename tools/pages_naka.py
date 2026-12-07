@@ -267,7 +267,7 @@ HRS_JS = ("<script>(function(){if(window.__calHrs)return;window.__calHrs=1;funct
           "try{x.open('GET',u,true);x.timeout=8000;}catch(e){return;}x.onreadystatechange=function(){if(x.readyState!==4||x.status!==200)return;"
           "var j=null;try{j=JSON.parse(x.responseText);}catch(e){}if(!j||!j.ok||!j.usual)return;"
           "for(var i=0;i<el.length;i++){var k=el[i].getAttribute('data-k');"
-          "if(k==='hours')el[i].textContent=j.usual.hours+(j.usual.mixed?'（くわしくは予約カレンダーで）':'');else if(k==='off')el[i].textContent=j.usual.off;}};"
+          "if(k==='hours'){el[i].textContent=j.usual.hours;if(j.usual.mixed){var m=document.createElement('span');m.className='nw';m.textContent='（くわしくは予約カレンダーで）';el[i].appendChild(m);}}else if(k==='off')el[i].textContent=j.usual.off;}};"
           "try{x.send();}catch(e){}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script>")
 
 
@@ -642,7 +642,7 @@ function calMark(day){ if (!day) return ''; var f = day.free, n = day.slots.leng
   next.addEventListener('click', function(){ if (shift < maxShift) { shift++; draw(); } });
   // 送る(2026/12/5):送り先(受け口)があれば、ページを離れずに送って「届きました」。送れなければ、ふつうの送信(受け口の画面)。送り先が無ければ「準備中」
   // 本物の空き(2026/12/7):日にちと時間を選んでいなければ送らない。うまっていたら(409)その場で知らせて空きを読み直す
-  var ep = f.getAttribute('data-endpoint'), plain = false, yoyaku = /予約/.test((f.querySelector('.form-lead') || {}).textContent || '');
+  var ep = f.getAttribute('data-endpoint'), plain = false, yoyaku = /予約/.test((function(l){ return l ? (l.getAttribute('data-lead-old') || l.textContent || '') : ''; })(f.querySelector('.form-lead')));   // 読みこみ中の字に変わっていても、元の説明文で見分ける(店主役 12/7)
   function show(el){ el.hidden = false; if (el.scrollIntoView) el.scrollIntoView({block: 'center'}); }
   f.addEventListener('input', function(){ var er = f.querySelector('.cal-err'), a = f.querySelector('input[name="お名前"]'), b = f.querySelector('input[name="ご連絡先"]');
     if (er && !er.hidden && a && b && a.value.replace(/\s/g, '') && b.value.replace(/\s/g, '') && (!live || (hd && hd.value && ht && ht.value))) er.textContent = '✓ そろいました。下の「この内容で送る」を押してください。'; });

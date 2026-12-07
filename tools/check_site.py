@@ -538,7 +538,9 @@ def check_cal_desc(src, rel):
         m = re.search(r'<meta (?:name|property)="' + nm + r'" content="([^"]*)"', src)
         if m and DESC_TIME_RE.search(m.group(1)):
             add('⚠️', '説明文の時間', f'{rel}：{nm} に時間（「{DESC_TIME_RE.search(m.group(1)).group(0)}」）があります。営業時間は予約カレンダーで変わるので、説明文には書かない（site.json の description を直して作り直す）')
-            return
+            break
+    if 'class="sec hrs-sec"' in src:   # 営業時間の部品（曜日ごとの表・いま営業中）は site.json の決まった時間のまま（店主役 12/7：上の店舗情報と食いちがう）
+        add('⚠️', '説明文の時間', f'{rel}：営業時間の部品（parts の "hours"）は site.json の時間のままで、予約カレンダーとつながっていません。予約カレンダーとつないだ松では外すか、時間をそろえる')
 
 def check_entries(src, root, rel):
     """入口の順（entry_order）・電話の欄の文・かっこの折り返し（2026/11/25 選ぶ形の3軒 B1・B3・B6。二度目を止める）"""
