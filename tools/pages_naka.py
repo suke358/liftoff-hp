@@ -650,9 +650,12 @@ function calMark(day){ if (!day) return ''; var f = day.free, n = day.slots.leng
       if (xhr.readyState !== 4) return;
       if (xhr.status >= 200 && xhr.status < 300) {
         var dd = f.querySelector('input[name="ご希望の日にち"]'), tm = f.querySelector('input[name="時間"]:checked'), tel = f.getAttribute('data-tel');
+        var mailed = false, ins = f.querySelectorAll('input[type="text"],input[type="email"],input[type="tel"]');   // メールを入れた人には確認メール(受け口が送る。12/7)
+        for (var mi = 0; mi < ins.length; mi++) if (/^[^@\s]+[@＠][^@\s]+\.[A-Za-z]{2,}$/.test(String(ins[mi].value || '').trim())) mailed = true;
         var when = dd && dd.value ? '<p class="formnote"><b>' + (live ? 'ご予約：' : 'ご希望：') + dd.value + (tm ? ' ' + tm.value : '') + (live ? '〜' : '') + '</b></p>' : '';
         f.innerHTML = live
           ? '<div class="form-sent" role="status" tabindex="-1"><p class="sent-mark" aria-hidden="true">✓</p><h3>' + (yoyaku ? 'ご予約を受け付けました' : 'お申し込みを受け付けました') + '</h3>' + when +
+            (mailed ? '<p class="formnote">ご入力のメールアドレスに、確認のメールをお送りします(数分かかることがあります)。</p>' : '') +
             '<p class="formnote">日にちと時間をお控えください。ご都合が悪くなったときは、' + (tel ? 'お電話（<a class="nw" href="tel:' + tel.replace(/[^0-9+]/g, '') + '">' + tel + '</a>）' : 'お電話') + 'でご連絡ください。</p></div>'
           : '<div class="form-sent" role="status" tabindex="-1"><p class="sent-mark" aria-hidden="true">✓</p><h3>届きました</h3>' +
             '<p class="formnote">お送りいただいた内容は、お店に届きました。</p>' + when +
