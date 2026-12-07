@@ -1,4 +1,5 @@
-"""見本帳の一覧画像（samples/thumbs/<名前>.jpg）を、この Mac の Chrome（画面なし）で撮って作る  2026/10/9 作成
+"""【2026/12/7〜 v9 の見本帳・トップは使わない（v9 の画像は tools/mihon/shoot_mihon.py が img/mihon/ に撮る）。古い見本帳 samples/index.html が本番にあるあいだだけ使う】
+見本帳の一覧画像（samples/thumbs/<名前>.jpg）を、この Mac の Chrome（画面なし）で撮って作る  2026/10/9 作成
 
 使い方: python3 tools/mihon/make_thumbs.py [~/src/liftoff-hp] cafe,school,...
   ・samples/<名前>/index.html を 幅1280（パソコン）と 幅390（スマホ）で撮り、thumb.py で 1200×780 の一覧画像にする

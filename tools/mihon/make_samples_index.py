@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""見本帳のトップ（samples/index.html）を samples_list.json から作る  2026/10/11 作成（B案：小さなカードを並べる＋業種の切りかえ）
+"""【2026/12/7〜 見本帳は tools/mihon/make_jisha.py が作る（本番を切りかえたあとは、この道具は止まる）】
+見本帳のトップ（samples/index.html）を samples_list.json から作る  2026/10/11 作成（B案：小さなカードを並べる＋業種の切りかえ）
 
 使い方:  python3 tools/mihon/make_samples_index.py
   ・見本の一覧（番号・名前・色・雰囲気・特徴・向いているお店・業種）は tools/mihon/samples_list.json の1か所に書く。index.html は手で直さない
@@ -14,6 +15,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 DATA = os.path.join(HERE, 'samples_list.json')
 DST = os.path.join(ROOT, 'samples', 'index.html')
+
+# ---- 自社サイトを make_jisha.py に切りかえたら止まる（2026/12/7 システム開発。12/7 本人決定「v9 を本番に」の答え 2・3番）
+#      本番のトップ(index.html)・見本帳(samples/index.html)を make_jisha.py --honban が書いた記録（jisha_hash.json）があれば、
+#      この道具が上書きすると v9 の本番が消えるので止まる。切りかえ前は今までどおり動く
+def _jisha_owns(rel):
+    import json as _j
+    f = os.path.join(HERE, 'jisha_hash.json')
+    return os.path.exists(f) and rel in _j.load(open(f, encoding='utf-8'))
+if _jisha_owns('samples/index.html'):
+    sys.exit('⚠️ 見本帳 samples/index.html は、もう tools/mihon/make_jisha.py --honban が作っています（jisha_hash.json）。'
+             'この道具で作ると v9 の見本帳が消えるので止まりました。見本を足すときは samples_list.json → shoot_mihon.py → make_jisha.py --honban')
 
 def e(t): return html.escape(str(t or ''), quote=True)
 

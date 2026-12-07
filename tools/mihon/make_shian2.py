@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""shian/index.html から、切りかえ式の shian2/index.html を作る  2026/10/9（10/10 表示を速く・飛行機の動きを直した）
+"""【2026/12/7〜 自社のトップは tools/mihon/make_jisha.py が作る。本番を切りかえたあとは --top は止まる（--top なしの shian2/ は動く）】
+shian/index.html から、切りかえ式の shian2/index.html を作る  2026/10/9（10/10 表示を速く・飛行機の動きを直した）
 
 shian/ と同じ中身を、画面の下の5つのボタン（ホーム／できること／料金／流れ／相談）で切りかえる形にする（ファイルは1つ）。
 shian/ を直したら、もう一度これを動かして shian2/ を作り直す。
@@ -23,6 +24,17 @@ DST = os.path.join(ROOT, 'shian2', 'index.html')
 # --top を付けると、本番のトップ（index.html）用に作る（2026/10/10 決定：shian2 を本番に入れかえ）。道のり（../）・og:url・canonical・注釈をトップ用に
 # 安全弁：前回 --top で作った index.html の指紋を top_hash.txt に残し、手で直されていたら上書きせず止まる（--uwagaki で上書き）
 TOP = '--top' in sys.argv
+
+# ---- 自社サイトを make_jisha.py に切りかえたら止まる（2026/12/7 システム開発。12/7 本人決定「v9 を本番に」の答え 2・3番）
+#      本番のトップ(index.html)・見本帳(samples/index.html)を make_jisha.py --honban が書いた記録（jisha_hash.json）があれば、
+#      この道具が上書きすると v9 の本番が消えるので止まる。切りかえ前は今までどおり動く
+def _jisha_owns(rel):
+    import json as _j
+    f = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'jisha_hash.json')
+    return os.path.exists(f) and rel in _j.load(open(f, encoding='utf-8'))
+if TOP and _jisha_owns('index.html'):
+    sys.exit('⚠️ 本番のトップ index.html は、もう tools/mihon/make_jisha.py --honban が作っています（jisha_hash.json）。'
+             'この道具の --top で作ると v9 の本番が消えるので止まりました。直すときは make_jisha.py を直して --honban で作り直す。--top なし（shian2/）は動きます')
 HASH_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'top_hash.txt')
 if TOP: DST = os.path.join(ROOT, 'index.html')
 
