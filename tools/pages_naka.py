@@ -241,7 +241,7 @@ def teasers(c, I, plan, W, P, tel, tel_d):
     # 松：場所と営業時間
     if plan == 'matsu':
         rows = [('住所', c.get('address')), ('営業時間', c.get('hours')), ('定休日', c.get('holiday')), ('駐車場', c.get('parking'))]
-        dl = ''.join(f'<div><dt>{e(k)}</dt><dd>{e(v)}</dd></div>' for k, v in rows if v)
+        dl = ''.join(f'<div><dt>{e(k)}</dt><dd>{live_info(k, v, P, plan, e)}</dd></div>' for k, v in rows if v)
         if dl:
             rb = _btn('#form', W['form_btn']) if 'form' in P and not c.get('reserve_url') else ''
             out.append(f'''
@@ -259,6 +259,25 @@ def teasers(c, I, plan, W, P, tel, tel_d):
 
 
 # ---------- 予約カレンダー(松) ----------
+# 店舗情報の「営業時間」「定休日」を予約カレンダーとつなぐ(2026/12/7 本人決定 5番)。
+# 松で受け口につないだお店だけ、字に印を付ける。HP は受け口の空きの口(usual)を読むだけで、読めたら字を差しかえる。読めないときは site.json の字のまま
+# (Google・LINE のカード向けの字=JSON-LD・説明文は site.json のまま。check_site が説明文の時間に ⚠️)
+HRS_JS = ("<script>(function(){if(window.__calHrs)return;window.__calHrs=1;function go(){var el=document.querySelectorAll('.cal-hrs');"
+          "if(!el.length||!window.XMLHttpRequest||!window.JSON)return;var u=el[0].getAttribute('data-api'),x=new XMLHttpRequest();"
+          "try{x.open('GET',u,true);x.timeout=8000;}catch(e){return;}x.onreadystatechange=function(){if(x.readyState!==4||x.status!==200)return;"
+          "var j=null;try{j=JSON.parse(x.responseText);}catch(e){}if(!j||!j.ok||!j.usual)return;"
+          "for(var i=0;i<el.length;i++){var k=el[i].getAttribute('data-k');"
+          "if(k==='hours')el[i].textContent=j.usual.hours+(j.usual.mixed?'（くわしくは予約カレンダーで）':'');else if(k==='off')el[i].textContent=j.usual.off;}};"
+          "try{x.send();}catch(e){}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script>")
+
+
+def live_info(k, v, P, plan, e):
+    """店舗情報の1行の中身(HTML)。松でつないだお店の「営業時間」「定休日」だけ印を付ける。ほかは今までどおり e(v)"""
+    api = cal_api((P or {}).get('form')) if plan == 'matsu' and k in ('営業時間', '定休日') else ''
+    if not api: return e(v)
+    return f'<span class="cal-hrs" data-k="{"hours" if k == "営業時間" else "off"}" data-api="{e(api)}">{e(v)}</span>' + HRS_JS
+
+
 def cal_api(form):
     """本物の空きを読む住所(受け口の /api/cal/お店の印)。受け口につないでいない(Formspree の endpoint・印なし・受け口の住所が空)か、
     form に "calendar": false と書いたお店は ''(今までどおり、お休みの決まりだけで出して折り返し)。2026/12/7"""
@@ -691,7 +710,7 @@ function calMark(day){ if (!day) return ''; var f = day.free, n = day.slots.leng
       var first = !live; live = j; today = calDate(j.today);
       var l = calDate(j.last); maxShift = Math.max(0, (l.getFullYear() - today.getFullYear()) * 12 + l.getMonth() - today.getMonth());
       if (first) {   // 今までの形から、本物の空きの形へ
-        var ld = f.querySelector('.form-lead'), lv = f.getAttribute('data-lead-live'); if (ld && lv) ld.textContent = j.paused ? 'ただいまネットでのご予約を休んでいます。お電話でどうぞ。' : lv;
+        var ld = f.querySelector('.form-lead'), lv = f.getAttribute('data-lead-live'); if (ld && lv) ld.textContent = j.paused ? 'ただいまネットでのご予約を休んでいます。お電話でどうぞ。' : lv + (yoyaku && j.len ? '1回 ' + j.len + '分です。' : '');   // 1回の長さ(12/7 本人決定 5番 ア)
         var lg = f.querySelector('.cal-legend'); if (lg) { lg.className += ' live'; lg.innerHTML = '<span>○ 空きあり</span><span>△ 残りわずか</span><span>× うまり</span><span>休 お休み</span>'; }
         var cb = f.querySelector('.cal-cb'); if (cb) cb.hidden = true;
         var tl = tbox.querySelector('legend'); if (tl && !tl.querySelector('.req')) tl.insertAdjacentHTML('beforeend', '<span class="req">必須</span>');

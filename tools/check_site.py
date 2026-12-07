@@ -492,6 +492,7 @@ def run_static(root):
             elif has: add('✅', '集計', f'{rel}：Cloudflare Web Analytics の一文あり')
         if is_top: check_entries(src, root, rel)  # 入口の順・電話の欄の文・かっこの折り返し（2026/11/25）
         check_info_once(src, rel, root)  # 店舗情報の二重・案内のカードの絵文字（2026/12/4 本人 19:20）
+        check_cal_desc(src, rel)  # 予約カレンダーとつないだ松の説明文に時間を書かない（2026/12/7 本人決定 5番）
         # 商品ページの「特定商取引法に基づく表示」に「お問い合わせください」が残っていないか（本物のお店は ❌・見本（sample-note あり）は ⚠️。2026/10/22 マニュアル K）
         tk = re.search(r'<details class="tokushoho".*?</details>', src, re.S)
         if tk:
@@ -526,6 +527,18 @@ def check_info_once(src, rel, root):
     nav = ''.join(re.findall(r'<ul class="pg-(?:links|jump)">.*?</ul>', src, re.S))
     em = EMOJI_RE.findall(nav)
     if em: add(WEEK1(), '絵文字', f'{rel}：ページの案内のカード・すぐ行くボタンに絵文字があります（' + ''.join(dict.fromkeys(em)) + '。日本語の題と細い線で。pages_shop.py で作り直す）')
+
+DESC_TIME_RE = re.compile(r'(\d{1,2}\s*時|\d{1,2}:\d{2}|\d{1,2}：\d{2})')
+
+def check_cal_desc(src, rel):
+    """予約カレンダーとつないだ松（店舗情報に class="cal-hrs"）は、営業時間の字をお店の画面から差しかえる。
+    でも説明文（meta description・og:description）は Google・LINE のカードがそのまま読むので、時間を書くと食い違う（2026/12/7 本人決定 5番：説明文に時間を書かない）。⚠️ だけ"""
+    if 'class="cal-hrs"' not in src or rel.endswith('index.old.html'): return
+    for nm in ('description', 'og:description'):
+        m = re.search(r'<meta (?:name|property)="' + nm + r'" content="([^"]*)"', src)
+        if m and DESC_TIME_RE.search(m.group(1)):
+            add('⚠️', '説明文の時間', f'{rel}：{nm} に時間（「{DESC_TIME_RE.search(m.group(1)).group(0)}」）があります。営業時間は予約カレンダーで変わるので、説明文には書かない（site.json の description を直して作り直す）')
+            return
 
 def check_entries(src, root, rel):
     """入口の順（entry_order）・電話の欄の文・かっこの折り返し（2026/11/25 選ぶ形の3軒 B1・B3・B6。二度目を止める）"""

@@ -517,7 +517,7 @@ def build(c):
     # ---------- 店舗情報 ----------
     info_rows = [('店名', name), ('住所', c.get('address')), ('アクセス', c.get('access_note')), ('営業時間', c.get('hours')), ('定休日', c.get('holiday')),
                  ('対応エリア', c.get('service_area')), ('駐車場', c.get('parking')), ('お支払い', c.get('payment'))] + [(k, v) for k, v in c.get('info_extra', [])]
-    info = ''.join(f'<div><dt>{e(k)}</dt><dd>{e(v)}</dd></div>' for k, v in info_rows if v)
+    info = ''.join(f'<div><dt>{e(k)}</dt><dd>{pages_naka.live_info(k, v, P, plan, e) if plan else e(v)}</dd></div>' for k, v in info_rows if v)  # 松の営業時間・定休日は予約カレンダーとつなぐ(2026/12/7)
     if tel: info += f'<div><dt>電話</dt><dd><a href="tel:{tel_d}">{e(tel)}</a></dd></div>'
     mq = c.get('map_query')
     route = f'<a class="route" {ext("https://www.google.com/maps/dir/?api=1&destination=" + urllib.parse.quote(mq))}>{PIN}Googleマップで<wbr>道順を見る</a>' if mq and c.get('show_route', True) else ''
