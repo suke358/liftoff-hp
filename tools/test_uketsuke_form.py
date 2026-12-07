@@ -36,6 +36,10 @@ check('/f/yururi-test' not in h and 'id="form"' not in h and '梅（page_plan �
 h, o = build('matsu', {'uketsuke': 'yururi-test'}, U)
 check('data-api="' + U + '/api/cal/yururi-test"' in h and 'name="_date"' in h and 'name="_time"' in h and 'data-lead-live=' in h, '松:受け口につないだら空きの住所(/api/cal/お店の印)と日にち・時間の欄が付く')
 check('ご予約を受け付けました' in h and 'calGet(' in h and 'xhr.status === 409' in h, '松:選んだ時間でご予約・うまっていたらその場で知らせる(409)')
+import re as _re
+_lead = h.find('class="form-lead"'); _js = h.find('読みこんでいます', _lead)
+check(_lead > 0 and 0 < _js - _lead < 600 and '&quot;' not in h[_lead:_js], '松:読みこみ中の字は説明文のすぐあとで出す(古い「折り返し」を一瞬見せない・12/7 本人)')
+check('type="text" name="ご連絡先"' in h and "f.querySelectorAll('input')" in h and 'メールアドレスを入れると、ご予約の確認メールが届きます' in h.replace('<wbr>', ''), '松:連絡先の欄でメールを見分けて「確認のメールをお送りします」を出す(type なしの欄で出なかった・12/7 別の目)')
 hi, o = build('matsu', {'uketsuke': 'yururi-test'}, U, 'index.html')
 check('class="mcal" data-cal=' in hi and 'data-api="' + U + '/api/cal/yururi-test"' in hi, '松:トップの2週間のカレンダーも空きを読む')
 h, o = build('matsu', {'uketsuke': 'yururi-test', 'calendar': False}, U)

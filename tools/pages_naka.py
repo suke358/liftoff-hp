@@ -351,12 +351,15 @@ def calendar(x):
     data = json.dumps(cal_data(c, P, food), ensure_ascii=False)
     ep = x.get('form_ep') or ''  # 送り先(予約フォームの受け口。2026/12/5)。空なら今までどおり送ると「準備中」
     api = cal_api(pf) if ep else ''  # 本物の空き(2026/12/7)。読めたら JS が○△×の形に切りかえる
+    # 空きを読むあいだの字を、説明文のすぐあとで出す(ページの下の JS を待たない・本人の iPhone の試し 12/7)
+    lead_js = ("<script>(function(){var p=document.getElementById('rform');p=p&&p.querySelector('.form-lead');"
+               "if(p&&window.XMLHttpRequest)p.textContent='空いている日にちを読みこんでいます…';})();</script>") if api else ''
     live_lead = '空いている日にち(○・△)を押して、時間を選んでください。選んだ時間で' + ('ご予約' if yoyaku else 'ご相談の日にち') + 'が決まります。'
     return f'''
       <div class="formbox calbox" id="form">
         <div class="form-top"><span>{e(title)}</span><span class="form-sub">日にちを選ぶ</span></div>
         <form id="rform" class="cal-form" data-cal="{e(data)}"{f' action="{e(ep)}" method="POST"' if ep else ''} data-endpoint="{e(ep)}" data-api="{e(api)}" data-lead-live="{e(live_lead)}" data-tel="{e(tel or '')}" novalidate>
-          <p class="form-lead">{e(lead)}</p>
+          <p class="form-lead" data-lead-old="{e(lead)}">{e(lead)}</p>{lead_js}
           <div class="cal" aria-label="カレンダー">
             <div class="cal-head"><button type="button" class="cal-prev" aria-label="前の月">‹</button><p class="cal-month" aria-live="polite"></p><button type="button" class="cal-next" aria-label="次の月">›</button></div>
             <div class="cal-grid" role="grid"></div>
@@ -370,7 +373,7 @@ def calendar(x):
           {f'<fieldset><legend>人数</legend><div class="chips">{people}</div></fieldset>' if people else ''}
           <p class="formnote cal-err" role="alert" hidden></p>
           <label class="f-row"><span>お名前<span class="req">必須</span></span><input name="お名前" autocomplete="name"></label>
-          <label class="f-row"><span>ご連絡先（電話番号かメール）<span class="req">必須</span></span><input name="ご連絡先" autocomplete="tel" placeholder="例：090-0000-0000"></label>
+          <label class="f-row"><span>ご連絡先（電話番号かメール）<span class="req">必須</span></span><input type="text" name="ご連絡先" autocomplete="tel" placeholder="{'例：090-0000-0000 か メールアドレス' if api else '例：090-0000-0000'}"></label>{'<p class="formnote">メールアドレスを入れると、ご予約の確認メールが届きます。</p>' if api else ''}
           <fieldset class="cal-cb"><legend>連絡がつきやすい時間<span class="opt-label">いくつでも</span></legend><div class="chips">{times}</div></fieldset>
           <label class="f-row"><span>ほかに伝えたいこと<span class="opt-label">なくても可</span></span><textarea name="ほかに伝えたいこと" placeholder="なければ空のままで大丈夫です"></textarea></label>
           {'<input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" class="gotcha">' if ep else ''}
@@ -650,8 +653,8 @@ function calMark(day){ if (!day) return ''; var f = day.free, n = day.slots.leng
       if (xhr.readyState !== 4) return;
       if (xhr.status >= 200 && xhr.status < 300) {
         var dd = f.querySelector('input[name="ご希望の日にち"]'), tm = f.querySelector('input[name="時間"]:checked'), tel = f.getAttribute('data-tel');
-        var mailed = false, ins = f.querySelectorAll('input[type="text"],input[type="email"],input[type="tel"]');   // メールを入れた人には確認メール(受け口が送る。12/7)
-        for (var mi = 0; mi < ins.length; mi++) if (/^[^@\s]+[@＠][^@\s]+\.[A-Za-z]{2,}$/.test(String(ins[mi].value || '').trim())) mailed = true;
+        var mailed = false, ins = f.querySelectorAll('input');   // メールを入れた人には確認メール(受け口が送る。12/7)
+        for (var mi = 0; mi < ins.length; mi++) if (!/^(radio|checkbox|hidden)$/.test(ins[mi].type) && /^[^@\s]+[@＠][^@\s]+\.[A-Za-z]{2,}$/.test(String(ins[mi].value || '').trim())) mailed = true;
         var when = dd && dd.value ? '<p class="formnote"><b>' + (live ? 'ご予約：' : 'ご希望：') + dd.value + (tm ? ' ' + tm.value : '') + (live ? '〜' : '') + '</b></p>' : '';
         f.innerHTML = live
           ? '<div class="form-sent" role="status" tabindex="-1"><p class="sent-mark" aria-hidden="true">✓</p><h3>' + (yoyaku ? 'ご予約を受け付けました' : 'お申し込みを受け付けました') + '</h3>' + when +
@@ -681,7 +684,7 @@ function calMark(day){ if (!day) return ''; var f = day.free, n = day.slots.leng
   }
   fromQuery();
   // 空きを読むあいだは「読みこんでいます」にして、古い説明文(折り返し)を一瞬見せない(本人の iPhone の試し 12/7)。読めなければ元の文に戻す
-  var ld0 = f.querySelector('.form-lead'), oldLead = ld0 ? ld0.textContent : '';
+  var ld0 = f.querySelector('.form-lead'), oldLead = ld0 ? (ld0.getAttribute('data-lead-old') || ld0.textContent) : '';
   if (ld0 && f.getAttribute('data-api')) ld0.textContent = '空いている日にちを読みこんでいます…';
   function load(after){
     calGet(f.getAttribute('data-api'), function(j){
