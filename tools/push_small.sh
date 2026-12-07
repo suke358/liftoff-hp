@@ -13,8 +13,10 @@
 #   4. commit していない直しがある（.DS_Store と未追跡 ?? は除く）  5. origin/main..HEAD の commit が 4つ以上（0 のときも止める）
 #   6. 変えたファイルに、削除・名前の変更／wrangler.jsonc .okiba .assetsignore _redirects _headers package.json package-lock.json／
 #      tools/ .github/ gas/ src/ yoyaku* の中／拡張子 .css .js .mjs .ts .py .sh .php .yml .yaml .jsonc .toml がある
-#      例外は tools/mihon/top_hash.txt（自社トップ index.html の指紋。make_shian2.py --top が書く）の1つだけ：同じ差分に index.html があり、
+#      例外の1は tools/mihon/top_hash.txt（自社トップ index.html の指紋。make_shian2.py --top が書く）の1つだけ：同じ差分に index.html があり、
 #      中身が HEAD の index.html の sha256 と一致するときだけ通す（2026/10/31 決定。どれか欠けたら止まる）
+#      例外の2は tools/mihon/jisha_hash.json（自社サイト make_jisha.py が書いたファイルの指紋）：中に書かれたファイルのうち差分に入っているものが
+#      1つ以上あり、その全部の HEAD の中身が指紋と同じときだけ通す（2026/12/7 本人OK。手で直した HTML は通らない）
 #   7. HTML の変更行数（追加＋削除）が 30 行を超える  8. check_site.py（この道具と同じ tools/ のもの）で ❌ が 1つでもある・結果が読み取れない
 #   9. 「何を変えたか」が空
 #  10. check_site.py に「⚠️ [言葉]」（効果をうたう言葉・言い切る言葉）が 1つでもある（2026/10/31 ユーザー決定。他の ⚠️ は止めず、作業メモに書くだけ）
@@ -151,6 +153,25 @@ top_hash_ok() {
   got="$(git show HEAD:index.html 2>/dev/null | shasum -a 256 | cut -c1-64)"
   [ -n "$got" ] && [ "$want" = "$got" ]
 }
+# 例外の2（2026/12/7 本人OK）：tools/mihon/jisha_hash.json（自社サイト make_jisha.py が書いたファイルの指紋）は、
+#   中に書かれたファイルのうち差分に入っているものが1つ以上あり、その全部の HEAD の中身の sha256 が書かれた指紋と同じときだけ通す
+#   （＝道具で作り直した組。手で直した HTML は通らない）。kimari.css は .css なので今までどおり push_small では出せない
+jisha_hash_ok() {
+  git show HEAD:tools/mihon/jisha_hash.json 2>/dev/null > "${TMPDIR:-/tmp}/push_small_jisha.$$" || return 1
+  printf '%s\n' "$FILES" | python3 -c '
+import sys, json, hashlib, subprocess
+rec = {k: v for k, v in json.load(open(sys.argv[1], encoding="utf-8")).items() if not k.startswith("_")}
+files = [l.strip() for l in sys.stdin if l.strip()]
+hit = [f for f in files if f in rec]
+if not hit: sys.exit(1)
+for f in hit:
+    b = subprocess.run(["git", "show", "HEAD:" + f], capture_output=True).stdout
+    if hashlib.sha256(b).hexdigest() != rec[f]: sys.exit(1)
+' "${TMPDIR:-/tmp}/push_small_jisha.$$"
+  r=$?
+  mv "${TMPDIR:-/tmp}/push_small_jisha.$$" "${TMPDIR:-/tmp}/push_small_jisha.last" 2>/dev/null
+  return $r
+}
 while IFS= read -r f; do
   [ -n "$f" ] || continue
   base="${f##*/}"
@@ -162,6 +183,8 @@ while IFS= read -r f; do
     */tools/*|*/.github/*|*/gas/*|*/src/*|*/yoyaku*/*)
       if [ "$f" = "tools/mihon/top_hash.txt" ] && top_hash_ok; then
         echo "  tools/mihon/top_hash.txt：index.html の指紋と一致（例外で通す）"
+      elif [ "$f" = "tools/mihon/jisha_hash.json" ] && jisha_hash_ok; then
+        echo "  tools/mihon/jisha_hash.json：自社サイトのページの指紋と一致（例外で通す）"
       else
         BAD="$BAD
   道具・予約システムの中：$f"
