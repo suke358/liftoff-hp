@@ -5,6 +5,8 @@
   python3 check_site.py <サイトのフォルダ>            … 全部（ブラウザでのはみ出しチェックは Playwright があるときだけ）
   python3 check_site.py <サイトのフォルダ> --no-browser
   python3 check_site.py <サイトのフォルダ> --all          … 見比べ用の別ページ（v1/ など）も全部調べる（ふつうはトップだけ）
+  python3 check_site.py ~/src/liftoff-hp --jisha        … 自社サイトの7ページ（トップ・見本帳・できること・料金・流れと質問・ご相談）だけを調べる（v9 は ~/src/liftoff-hp/v9 --jisha）
+                                                    ページの一覧・古い住所の表は tools/mihon/make_jisha.py から読む。下の 20 も調べる（2026/12/7）
 
 調べること:
   1. 古いスマホで崩れる書き方（マニュアル16）
@@ -37,6 +39,10 @@
      ②重なり＝縦書きの文（.vt）が 1 列 12 字を超える（ブラウザなしでも）／縦書きが写真の主役の帯（真ん中 60％）に重なる（ブラウザで測る）→ ⚠️
      どちらも ⚠️（push_small.sh は止めない。本人の決め 11/24）。決まりは tools/templates/配置の型.md
   17. 薄い字（2026/11/24 通し試験）：ブラウザで、文字の色と後ろの地の色の差（コントラスト比）が 3.0 未満の文字があれば ⚠️（背景が写真・半透明の所は見ない。幅 390・1280）
+  20. 自社サイト（--jisha のときだけ。2026/12/7 v9 を本番にする道具。最初の 1 週間＝12/14 までは ⚠️）：
+     ①見た目の決まり：真鍮の字の色は #846A3C（明るい #A88A55 を字に使うのは暗い地 .ura の中だけ）・太字なし（font-weight 600 以上）・gap なし（古い iPhone）
+     ②古い住所の表（make_jisha.py の UTSURI）の行き先のページと名札が本当にあるか
+     ③samples_list.json の見本の数とトップの「（N種）」・見本帳のリンクがそろうか、見本の画像（img/mihon/〇〇-pc.jpg・-sp.jpg）がそろうか
   18. 入口の順・電話の欄の文・かっこの折り返し（2026/11/25 選ぶ形の3軒 B1・B3・B6）：
      ①site.json に entry_order があるのに、最初の画面の 1 つめのボタン・下の帯の 1 つめ・メニューのカードのボタンが、その最初の入口でない → ❌
        site.json に entry_order があるのに、最初の画面のボタンが 3 つ以上（"hero_entries": 1 なら 2 つ以上）→ ❌（2026/11/25 夜 整備の箱 34。サロンで 4 つ並んで「ごちゃごちゃ」）
@@ -319,11 +325,72 @@ def check_okiba(root, pages):
             + f'。site.json の url_base・og_image などの住所を https://{name}.{dom}/ に直し、make_site.py で作り直す（お客さんのサイトに自社の住所を出さない）')
     else: add('✅', '置き場所', f'.okiba={dom}：liftoff-358 の住所なし')
 
+def jisha_mod():
+    """自社サイトの道具 tools/mihon/make_jisha.py（ページの一覧・古い住所の表・見本の一覧の元。同じことを2か所に書かないため読む）"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mihon'))
+    import make_jisha
+    return make_jisha
+
+def jisha_pages(): return [p for _, p, _ in jisha_mod().PAGES]
+
+JISHA_WEEK1 = lambda: '⚠️' if datetime.date.today() < datetime.date(2026, 12, 14) else '❌'  # 20 は最初の 1 週間 ⚠️
+
+def check_jisha(root, pages):
+    """20. 自社サイト（--jisha）：見た目の決まり・古い住所の行き先・見本の数と画像（2026/12/7）"""
+    mj = jisha_mod()
+    for p in pages:
+        if not os.path.exists(p): add('❌', '自社', f'{os.path.relpath(p, root)} がありません（make_jisha.py で作る）')
+    # ① 見た目の決まり（kimari.css と各ページの <style>）
+    css = []
+    kc = os.path.join(root, 'kimari.css')
+    if os.path.exists(kc): css.append(('kimari.css', open(kc, encoding='utf-8').read()))
+    for p in pages:
+        if os.path.exists(p):
+            for m in re.finditer(r'<style[^>]*>(.*?)</style>', open(p, encoding='utf-8').read(), re.S): css.append((os.path.relpath(p, root), m.group(1)))
+    bad = []
+    for name, t in css:
+        t = re.sub(r'/\*.*?\*/', '', t, flags=re.S)
+        for m in re.finditer(r'([^{}]+)\{([^{}]*)\}', t):
+            sel, body = m.group(1).strip(), m.group(2)
+            if re.search(r'(^|[;\s])color\s*:\s*#a88a55', body, re.I) and not all(x.strip().startswith('.ura') for x in sel.split(',')):
+                bad.append(f'{name}「{sel[:30]}」の字が #A88A55（明るい真鍮は暗い地 .ura の中だけ。字は #846A3C）')
+            if re.search(r'font-weight\s*:\s*(bold|bolder|[6-9]00)', body, re.I): bad.append(f'{name}「{sel[:30]}」が太字（太字なしの決まり）')
+            if re.search(r'(^|[;\s])(row-|column-)?gap\s*:', body): bad.append(f'{name}「{sel[:30]}」に gap（古い iPhone で効かない。margin で）')
+    if bad: add(JISHA_WEEK1(), '自社の見た目', '／'.join(bad[:8]) + (f' ほか {len(bad) - 8}' if len(bad) > 8 else ''))
+    else: add('✅', '自社の見た目', f'真鍮の字の色・太字なし・gap なし（CSS {len(css)} か所）')
+    # ② 古い住所の行き先（トップの JS が送る先のページと名札）
+    ng = []
+    for old, to in sorted(mj.UTSURI.items()):
+        path, _, anc = to.partition('#')
+        f = os.path.join(root, path, 'index.html')
+        if not os.path.exists(f): ng.append(f'#{old} → {to}（ページなし）'); continue
+        if anc and not re.search(r'\bid=["\']%s["\']' % re.escape(anc), open(f, encoding='utf-8').read()): ng.append(f'#{old} → {to}（名札なし）')
+    if ng: add(JISHA_WEEK1(), '自社の古い住所', '行き先が見つかりません → ' + '／'.join(ng) + '（make_jisha.py の UTSURI か、行き先のページの id を直す）')
+    else: add('✅', '自社の古い住所', f'前のトップの名札 {len(mj.UTSURI)} 個の行き先のページと名札あり')
+    top = os.path.join(root, 'index.html')
+    if os.path.exists(top) and 'location.replace(T[h])' not in open(top, encoding='utf-8').read() and os.path.basename(os.path.abspath(root)) != 'v9':
+        add(JISHA_WEEK1(), '自社の古い住所', 'トップに古い住所を送る JS がありません（make_jisha.py --honban で作る）')
+    # ③ 見本の数・リンク・画像
+    sl = mj.SL; n = len(sl); msg = []
+    if os.path.exists(top):
+        got = re.findall(r'見本[^（]{0,8}（(\d+)種）', re.sub(r'<[^>]+>', '', open(top, encoding='utf-8').read()))
+        if [g for g in got if int(g) != n] or not got: msg.append(f'トップの見本の数 {"・".join(got) or "なし"}（samples_list.json は {n}）')
+    sp = os.path.join(root, 'samples', 'index.html')
+    if os.path.exists(sp):
+        dirs = set(re.findall(r'href="[^"]*samples/([^/"]+)/index\.html"', open(sp, encoding='utf-8').read()))
+        miss = sorted(set(d['dir'] for d in sl) - dirs)
+        if miss: msg.append('見本帳に出ていない見本 ' + '・'.join(miss))
+    noimg = sorted(f'{d["dir"]}-{k}.jpg' for d in sl for k in ('pc', 'sp') if not os.path.exists(os.path.join(root, 'img', 'mihon', f'{d["dir"]}-{k}.jpg')))
+    if noimg: msg.append('見本の画像なし ' + '・'.join(noimg[:6]) + ('…' if len(noimg) > 6 else '') + '（shoot_mihon.py で撮る）')
+    if msg: add(JISHA_WEEK1(), '自社の見本', '／'.join(msg))
+    else: add('✅', '自社の見本', f'samples_list.json の見本 {n}：トップの数・見本帳のリンク・画像（パソコンとスマホ）がそろっています')
+
 def run_static(root):
     pages = sorted(glob.glob(os.path.join(root, '**', '*.html'), recursive=True))
     pages = [p for p in pages if '/tools/' not in p and '/.git/' not in p and '/node_modules/' not in p and '/_tpl/' not in p]  # _tpl＝法人の型の 2b 用ひな形（印入り）は見ない（2026/11/13）
     top = os.path.join(root, 'index.html')
     if '--all' not in sys.argv: pages = [p for p in pages if p == top]
+    if '--jisha' in sys.argv: pages = [os.path.join(root, p + 'index.html') for p in jisha_pages()]
     if not os.path.exists(top): add('❌', 'ファイル', 'index.html がありません'); return []
     add('✅', 'ファイル', f'調べたページ：{len(pages)} ページ（{", ".join(os.path.relpath(p, root) for p in pages[:8])}{" ほか" if len(pages)>8 else ""}）')
     check_okiba(root, pages)  # 置き場所（.okiba あり＝ココナラのお店に liftoff-358 が残っていないか。2026/11/11）
@@ -501,6 +568,7 @@ def run_static(root):
                 if 'class="sample-note"' in src: add('⚠️', '特商法', f'{rel}：特定商取引法の表示に「お問い合わせください」が {n_ask} か所（見本なのでOK。本物のお店では設定に書く）')
                 else: add('❌', '特商法', f'{rel}：特定商取引法の表示に「お問い合わせください」が {n_ask} か所あります（送料・支払い方法・支払いの時期・お届けの時期・返品 などを設定に書いて作り直す。このまま公開しない）')
             else: add('✅', '特商法', f'{rel}：特定商取引法の表示に空の項目なし')
+    if '--jisha' in sys.argv: check_jisha(root, pages)
     for (path, name, fb), lines in OLD_HITS.items():
         ls = sorted(set(lines))
         add('⚠️', '古いスマホ', f'{os.path.relpath(path, root)}：{name} が {len(ls)} か所（{"・".join(map(str, ls[:8]))}{"…" if len(ls)>8 else ""}行目）… 予備：{fb}')
@@ -713,7 +781,8 @@ def run_browser(root):
     a1 = is_a1trace(open(os.path.join(root, 'index.html'), encoding='utf-8', errors='ignore').read())
     # 複数ページ（竹・松。--all のとき）は、同じフォルダの全部のページで、はみ出しとボタンの字の切れを見る（2026/12/4。前はトップだけ）
     subs = []
-    if '--all' in sys.argv:
+    if '--jisha' in sys.argv: subs = [p + 'index.html' for p in jisha_pages() if p]  # 自社の 5 ページも（2026/12/7）
+    elif '--all' in sys.argv:
         subs = sorted(f for f in os.listdir(root) if f.endswith('.html') and f not in ('index.html', '404.html', 'index.old.html'))
     bad = []; a1_bad = {}; thin = {}; paren = {}; cut = {}; cards = {}
     with sync_playwright() as pw:
