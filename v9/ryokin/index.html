@@ -44,9 +44,27 @@ body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
 .chu li{font-size:13px;color:#6B7380;line-height:1.9;padding:6px 0;border-bottom:1px solid #D8D1C3}
 .fukumu li{padding:10px 0;border-bottom:1px solid #D8D1C3;font-size:15px}
 .ryokin-end{padding-bottom:120px}
+.quiz{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;background:#FFFFFF;border:1px solid #D8D1C3;padding:28px 32px 22px;margin:0 0 56px}
+.quiz-tx{width:34%}.quiz-tx .soe{margin-bottom:10px}.quiz-tx p{font-size:14px;line-height:1.9}
+.quiz-q{width:60%}
+.quiz-q li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;border-bottom:1px solid #D8D1C3;padding:8px 0}
+.quiz-q .toi{font-family:"Shippori Mincho",serif;font-size:17px;letter-spacing:.06em;margin:6px 16px 6px 0}
+.quiz-q .ch label{margin:4px 0 4px 8px}
+.quiz-out{width:100%;font-size:15px;margin-top:12px;min-height:1.8em;text-align:right}
+.quiz-out b{font-weight:500;color:#846A3C;margin-right:10px}
+.ch label{display:inline-block;position:relative;cursor:pointer}
+.ch input{position:absolute;left:0;top:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.ch span{display:block;border:1px solid #D8D1C3;background:#FFFFFF;padding:10px 16px;font-size:14px;line-height:22px;min-height:44px}
+.ch input:checked+span{background:#18222E;border-color:#18222E;color:#F4F0E8}
+.ch input:focus+span{outline:2px solid #A88A55;outline-offset:2px}
+.pl .au{display:none;font-size:12px;letter-spacing:.14em;color:#846A3C;border:1px solid #A88A55;padding:0 8px;margin-left:10px;line-height:20px;vertical-align:1px}
+.pl li.au-on .au{display:inline-block}
+.pl li.au-on{box-shadow:inset 0 2px 0 #A88A55}
 @media (max-width:767px){.pl{display:block}.pl>li{width:auto;padding:28px 0 8px}.pl>li+li{border-top:1px solid #D8D1C3;margin-top:28px}
  .pl .gaku{font-size:29px}.bu{padding-top:72px}.futari{display:block}.futari>div{width:auto}.futari>div+div{margin-top:40px}
- .hyo{font-size:14px}.ryokin-end{padding-bottom:96px}}
+ .hyo{font-size:14px}.ryokin-end{padding-bottom:96px}
+ .quiz{display:block;padding:22px 18px 16px;margin-bottom:40px}.quiz-tx,.quiz-q{width:auto}.quiz-q{margin-top:8px}
+ .quiz-q .toi{width:100%;margin-right:0}.quiz-q .ch label{margin:4px 8px 4px 0}.quiz-out{text-align:left}}
 </style>
 </head>
 <body>
@@ -55,10 +73,16 @@ body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
 <main id="main" class="wrap">
  <section class="atama"><span class="soe">料金</span><h1>料金プラン</h1>
  <p class="lead">すべて<wbr>税込です。<wbr>お問い合わせフォームは、<wbr>付ける<wbr>お店だけ<wbr>「フォームの<wbr>管理」<wbr>月550円が<wbr>月額に<wbr>加わります。<wbr>ドメイン<wbr>（ホームページの住<span class="nw">所）</span>の<wbr>代金は、<wbr>お店から<wbr>ドメインの<wbr>会社へ<wbr>直接お支払いいただきます<wbr>（年2,000円前後<span class="nw">〜）</span>。</p></section>
+ <div class="quiz" id="quiz"><div class="quiz-tx"><span class="soe">どの<wbr>プランが<wbr>合う？</span><p class="nezu">2つ<wbr>答えると、<wbr>合いそうな<wbr>プランに<wbr>印が<wbr>付きます。<wbr>目安です。<wbr>相談で<wbr>一緒に<wbr>決めます。</p></div>
+  <ol class="quiz-q">
+   <li><span class="toi">更新は<wbr>月に<wbr>何回くらい？</span><span class="ch"><label><input type="radio" name="q1" value="2"><span>月2回まで</span></label><label><input type="radio" name="q1" value="4"><span>月3回以上</span></label></span></li>
+   <li><span class="toi">Googleマップの<wbr>投稿も<wbr>任せたい？</span><span class="ch"><label><input type="radio" name="q2" value="yes"><span>はい</span></label><label><input type="radio" name="q2" value="no"><span>いいえ</span></label></span></li>
+  </ol>
+  <p class="quiz-out" id="quiz-out" aria-live="polite"></p></div>
  <ul class="pl">
-  <li id="price-std"><span class="na">お店・<wbr>おすすめ</span><h2>スタンダード</h2><p class="muki">作って、<wbr>ときどき更新する<wbr>基本の<wbr>プラン</p><p class="gaku"><small>月額</small>5,500円</p><p class="sho">初期 98,000円</p>
+  <li id="price-std"><span class="na">お店・<wbr>おすすめ</span><span class="au">合いそう</span><h2>スタンダード</h2><p class="muki">作って、<wbr>ときどき更新する<wbr>基本の<wbr>プラン</p><p class="gaku"><small>月額</small>5,500円</p><p class="sho">初期 98,000円</p>
    <dl><dt>サイト</dt><dd>スマホで<wbr>見やすい<wbr>縦長の<wbr>1ページ</dd><dt>更新</dt><dd>月2回まで</dd><dt>契約期間</dt><dd>縛りなし</dd></dl></li>
-  <li id="price-web"><span class="na">お店</span><h2>WEB担当者代行</h2><p class="muki">ネットの<wbr>ことは、<wbr>まる<wbr>ごと<wbr>任せたい方に</p><p class="gaku"><small>月額</small>19,800円</p><p class="sho">初期 98,000円</p>
+  <li id="price-web"><span class="na">お店</span><span class="au">合いそう</span><h2>WEB担当者代行</h2><p class="muki">ネットの<wbr>ことは、<wbr>まる<wbr>ごと<wbr>任せたい方に</p><p class="gaku"><small>月額</small>19,800円</p><p class="sho">初期 98,000円</p>
    <dl><dt>サイト</dt><dd>スタンダードと<wbr>同じ</dd><dt>更新</dt><dd>月4回まで</dd><dt>Googleマップ</dt><dd>お知らせの<wbr>投稿 月4回、<wbr>口コミへの<wbr>返信文の<wbr>下書き</dd><dt>報告</dt><dd>月1回、<wbr>サイトの<wbr>見られ方を<wbr>簡単に<wbr>お知らせ</dd><dt>契約期間</dt><dd>縛りなし</dd></dl></li>
   <li id="price-houjin"><span class="na">会社</span><h2>会社の<wbr>ホームページ</h2><p class="muki">ページの<wbr>多い<wbr>会社の<wbr>ホームページ</p><p class="gaku" style="font-size:24px">お問い合わせ</p><p class="sho">料金は<wbr>お問い合わせ<wbr>ください</p>
    <dl><dt>中身</dt><dd>会社案内・事業・実績・採用など</dd><dt>更新</dt><dd>お知らせや<wbr>実績は、<wbr>管理画面から<wbr>社内で<wbr>書き足せます</dd></dl></li>
@@ -147,5 +171,23 @@ body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
   };
 })();
 </script>
-</body>
+<script>
+// どのプランが合う？(今のサイトと同じ決め方):更新が月3回以上 か Googleマップの投稿も任せたい → WEB担当者代行/それ以外 → スタンダード。2つそろったら、その列に「合いそう」の印
+(function(){
+  var q = document.getElementById('quiz'), out = document.getElementById('quiz-out'); if (!q) return;
+  var NAME = { std: 'スタンダード', web: 'WEB担当者代行' };
+  function val(n){ var el = q.querySelector('input[name=' + n + ']:checked'); return el ? el.value : null; }
+  function mark(k){
+    var ids = ['price-std', 'price-web'], i, li;
+    for (i = 0; i < ids.length; i++) { li = document.getElementById(ids[i]); if (li) li.className = (k && ids[i] === 'price-' + k) ? 'au-on' : ''; }
+  }
+  q.addEventListener('change', function(){
+    var a = val('q1'), b = val('q2'), n = (a ? 1 : 0) + (b ? 1 : 0);
+    if (n < 2) { out.textContent = 'あと' + (2 - n) + 'つ'; mark(null); return; }
+    var k = (a === '4' || b === 'yes') ? 'web' : 'std';
+    mark(k);
+    out.innerHTML = '<b>目安</b>' + NAME[k] + 'が合いそうです。相談で一緒に決めます。';
+  });
+})();
+</script></body>
 </html>
