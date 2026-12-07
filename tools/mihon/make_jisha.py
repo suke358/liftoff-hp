@@ -244,7 +244,7 @@ def houjin_card(r):
 
 # ───────── 1. トップ ─────────
 TOP_MIHON = ['cafe', 'relax']
-TOP_SHASHIN = 'top-uchiawase-20261208.jpg'  # 最初の画面の写真(12/8)。変えるときは名前も変える
+TOP_SHASHIN = 'top-pcsp-20261208.jpg'  # 最初の画面の写真(12/8 2回目)。机のパソコン(打ち合わせの写真)とスマホ(喫茶こもれびの見本)。変えるときは名前も変える
 TOP_CSS = '''
 .hero{background:#18222E;color:#F4F0E8;padding:160px 0 120px;overflow:hidden}
 .hero-in{display:flex;align-items:center;justify-content:space-between}
@@ -361,10 +361,11 @@ TOP_BODY = '''<section class="hero ura">
 
 def make_top():
     r = ''
-    # 最初の画面の写真(12/8 本人:周防設備工業の見本の画面から、顔の写らない打ち合わせのフリー素材の写真に。素材一覧.md の WEB制作/web_uchiawase_table_phone.jpg)
+    # 最初の画面の写真(12/8 本人:机の上のパソコンとスマホのフリー素材の写真に、パソコン=打ち合わせの写真・スマホ=喫茶こもれびの見本をはめこんだもの。
+    # 素材一覧.md の WEB制作/web_pc_sp_desk_front.jpg・web_uchiawase_table_phone.jpg。はめこみの台本は ~/src/_素材写真/_候補一覧/hamekomi_20261208.py)
     USED_IMG.add(TOP_SHASHIN)
-    shashin = ('<span class="hero-shashin"><img src="%simg/%s" alt="打ち合わせの机の上（スマホとコーヒー）" width="1280" height="960"></span>'
-               '<span class="kumi-cap">打ち合わせのイメージ（写真はフリー素材です）</span>') % (r, TOP_SHASHIN)
+    shashin = ('<span class="hero-shashin"><img src="%simg/%s" alt="机の上のパソコンとスマホ（パソコンに打ち合わせの写真、スマホにお店の見本の画面）" width="1280" height="800"></span>'
+               '<span class="kumi-cap">パソコン：打ち合わせのイメージ／スマホ：お店の見本（架空の喫茶）。写真はフリー素材です</span>') % (r, TOP_SHASHIN)
     k2 = kumi(r, 'houjin-pc-works.jpg', 'houjin-sp.jpg', '会社の見本の画面', 'パソコン：会社の実績のページ／スマホ：会社のトップ（どちらも架空の会社）')
     # トップに出す見本(会社+お店2つ)。名前と雰囲気は samples_list.json から
     cards = houjin_card(r) + ''.join(card(r, d, SAMPLE[d]['name'], SAMPLE[d]['mood']) for d in TOP_MIHON)
