@@ -123,6 +123,11 @@ elif [ "$code" = "200" ]; then
   echo "  トップの中身: ⚠️ 200 だが HEAD の index.html とまだ違う（Workers Builds が終わっていないかも。少し待ってもう一度）"
 else
   echo "  トップの中身: ❌ まだ開けない（初回は Workers Builds が preview ブランチを作るのに数分かかる。少し待ってもう一度）"
+  if [ "$code" = "404" ]; then
+    # 2026/12/9 整備の箱5：${WAIT_SEC} 秒待っても 404 のときは、Workers Builds が preview の作りを始めていないか止まっていることが多い
+    echo "  👉 ${WAIT_SEC}秒待っても 404 のままです。Cloudflare の画面 → Workers & Pages → ${NAME} → Deployments（Builds）で、"
+    echo "     preview ブランチの最後の作りを開いて「Retry build」を押してください。押したら、この道具をもう一度動かすと出たか確かめられます"
+  fi
 fi
 if [ $# -ge 1 ] && [ "$code" = "200" ]; then
   n=$(grep -c -- "$1" "$TMP/pub_index.html")
