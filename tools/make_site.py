@@ -108,6 +108,18 @@ colore で作った「最初から入れる UI/UX の標準」（決定事項）
 重ねる型（2026/11/22・⑥-2 ネイル1周目。AI が毎回「最初の画面に写真と文字の重ねが無い」）：型（layout）を使わないページは、最初の画面で写真の上に小見出し・一言・ボタンを重ね、
   文（lead）・場所・目次は写真の下の帯に出す。暗い／明るい上の部分（hero_style）に合わせて影の色が変わる。"hero_overlay": false で前の形（写真と文の面が分かれる）
 写真の色味（2026/11/22・⑥-2 ネイル6周目）：型を使わないページの写真（トップ・カード・後半の区画）に、雰囲気ごとの薄いフィルター（PHOTO_TONE。彩度を少し落とし、ほんのり同じ色に寄せる）。"photo_tone": false で切る・文字列で指定
+さわる最初の画面（2026/12/9・tools/sawaru.py）：業種に合う仕掛けを 1 つ、トップ（最初の画面）に入れる。写真の上に一言とボタンを重ねず、写真（仕掛け）の下の白い面に一言とボタン。
+  欄が無ければ出さない（今までと 1 字も同じ）。業種に合う欄が先、無ければほかの欄。"sawaru": false で切る。値は site.json に書いたものだけを出す（作り話の空き・値段を出さない）
+  "aki" … 美容室・サロン：席の写真（hero.image。"image" で別の写真）に「今日の空き」の札。押すと空いている時間が出て、選ぶと予約のボタンにその時間が入る
+           書き方：{"date": "2026-12-10", "times": ["10:00", "13:30", "16:00"]}。date が今日なら「今日の空き」・先の日なら「12月10日（木）の空き」・過ぎたら時間を出さない
+           "aki": true は時間を書かず、札から予約のページ（"url" か reserve_url）へ。時間も予約のページも無ければ札を出さない。予約のボタンはネット予約＞LINE（line_id があれば時間入りの下書き）＞電話
+  "kokuban" … 飲食：写真の下に店先の黒板。「めくる」・矢印キー・指で払うと次の分（6 枚まで）
+           書き方：{"title": "店先の黒板", "items": [{"label": "お昼", "name": "日替わり定食", "price": "900円", "text": "…"}], "note": "…"}。名前と値段の両方があるものだけ出す
+           "kokuban": true は menus の price のあるものから作る
+  "maeato" … 工務店・修理：直す前の写真を指で横に引くと直した後（つまみ・「直す前」「直した後」のボタン・矢印キーでも）
+           書き方：{"before": {"image": "images/mae.jpg", "alt": "…", "source": "stock"}, "after": {…}, "label_before": "直す前", "label_after": "直した後", "caption": "…"}。2 枚そろわない・ファイルが無いときは ⚠️ を出して出さない
+  どれも "sample": true で「見本」の赤い札（見本の空き時間です・※見本の値段です・別々の写真を並べています）。見本の site.json だけに書く。見本は 成果物/2026-12-09 の無料試作の作り直し
+  JS が無いときは止まった形（札は時間が出たまま・黒板は全部並ぶ・前後は真ん中）。動きを減らす設定の人には揺れ・めくり・知らせの動きを止める。検査は tools/test_sawaru.py
 料金の目安（2026/11/22・⑥-2 7周目）：メニューのカードは menus[].price があるときだけ「料金の目安」の札つきで出す（price_note で札の文を変えられる）。無ければ「料金はお問い合わせください」のまま（分からない料金は作らない）
 """
 import sys, os, re, json, html, shutil, subprocess, urllib.parse
@@ -130,7 +142,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 DEFAULT_DOMAIN = 'liftoff-358.workers.dev'  # 公開先の住所の後ろ（Lift-Off 自社）。.okiba があればそちら
 
-VERSION_FILES = ['tools/make_site.py', 'tools/parts_extra.py', 'tools/layouts.py', 'tools/trace_a1.py', 'tools/kuji.py', 'tools/wbr.py', 'tools/templates']  # 出来上がりの見た目を決めるファイル（道具の版はこれで決まる）
+VERSION_FILES = ['tools/make_site.py', 'tools/parts_extra.py', 'tools/layouts.py', 'tools/trace_a1.py', 'tools/kuji.py', 'tools/wbr.py', 'tools/sawaru.py', 'tools/sawaru_files', 'tools/templates']  # 出来上がりの見た目を決めるファイル（道具の版はこれで決まる）
 
 def tool_version():
     """道具の版（2026/11/21 順0）：VERSION_FILES を最後に直した commit の7けた。未 commit の直しがあれば + を付ける。git が使えなければ「不明」"""
@@ -368,6 +380,10 @@ def build(c):
       </div>
     </div>
   </section>'''
+
+    # さわる最初の画面（2026/12/9・tools/sawaru.py）：業種と site.json の "aki"・"kokuban"・"maeato" から 1 つ選び、トップをその形にする。欄が無ければ None（今までと 1 字も同じ）
+    st = c['_st'] if '_st' in c else sawaru.pick(c, salon=is_salon(c), food=is_inshoku(c))
+    if st: hero_html = sawaru.hero(st, c, dict(first_btns=first_btns, toc=toc, addr_html=addr_html, line_url=line_url, LINE_ICON=LINE_ICON, tel_d=tel_d))
 
     # ---------- ごあいさつ ----------
     g = c.get('greeting')
@@ -665,11 +681,13 @@ def build(c):
     kd_html = pages_naka.kodawari(c, I, plan) if plan else ''  # お店のこだわり（竹・松だけ）
     tz_html = pages_naka.teasers(c, I, plan, W, P, tel, tel_d) if plan else ''  # トップの案内・ご予約の帯（竹・松だけ。pages_shop.py がページに振り分ける）
     if v2: css += '\n' + V2_CSS  # 新しい型の上書き（いちばん最後。部品の白いカード・丸い札・角丸もここで外す）
+    if st: css += '\n' + sawaru.css(st)  # さわる最初の画面（V2_CSS のあと）
     js = JS
     if plan: css += '\n' + pages_naka.CSS  # 竹・松の中身の見た目（V2_CSS のあと）
     if plan == 'matsu' and c.get('_cal'): css += '\n' + pages_naka.CAL_CSS  # トップの小さな予約カレンダー（2026/12/4 23:05）
     if plan == 'matsu' and 'form' in P: js += '\n' + pages_naka.JS  # 松の予約カレンダー（見た目だけの仮）
     if v2: js += '\n' + V2_JS  # 新しい型：最初の画面が見えている間は下の帯を隠す（2026/11/30）
+    if st: js += '\n' + sawaru.js(st)  # さわる最初の画面（2026/12/9）
     if two == 'slide': js += '\n' + HERO_SLIDE_JS  # トップの写真2枚を時間で切り替える（本人 12/1 16:00）
     if P: js += ''.join('\n' + PARTS_JS[k] for k in PART_ORDER if k in P and k in PARTS_JS)
     if v2: head_font = heading_font(c)[0]  # 新しい型：見出しは明朝が基本（"font_heading": "gothic"＝細いゴシック・"hand"＝手書き風）。今の "font" は本文の見出し以外に使わない
@@ -700,7 +718,7 @@ def build(c):
 {og}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Shippori+Mincho+B1:wght@{'400;' if v2 else ''}500;600;700&family=Zen+Kaku+Gothic+New:wght@{'300;' if v2 else ''}400;500;700{('&family=' + HAND_FONTS[hf]) if hf else ''}&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Shippori+Mincho+B1:wght@{'400;' if v2 else ''}500;600;700&family=Zen+Kaku+Gothic+New:wght@{'300;' if v2 else ''}400;500;700{('&family=' + HAND_FONTS[hf]) if hf else ''}&display=swap" rel="stylesheet">{(chr(10) + sawaru.HEAD[st[0]]) if (st and st[0] in sawaru.HEAD) else ''}
 <script type="application/ld+json">
 {json.dumps(ld, ensure_ascii=False)}
 </script>
@@ -1705,6 +1723,7 @@ JS = r'''// スマホのメニュー（開く・閉じる）と、上へ戻る�
 # それぞれの部品は、①動きを減らす設定の人には動かさない ②古いスマホ対策（マニュアル16の書き方）③JS がないときの代わりの表示 を入れている
 # 色・書体は :root の変数（--primary・--head など）だけを使う → お店の theme に自然に合う
 import layouts  # レイアウトの型（2026/11/11）
+import sawaru  # さわる最初の画面（今日の空きの札・店先の黒板・直す前と後。2026/12/9）
 import parts_extra  # 追加の部品（お知らせの帯・実績・選ばれる理由・お知らせ・お客様の声・営業時間・対応エリア・動画・写真の拡大。2026/10/30）
 PART_ORDER = ['belt', 'compare', 'calc', 'cases', 'form', 'shop'] + parts_extra.NAMES
 SHOP_MAX = 5  # 商品は5点まで（決定事項 2026/10/10：商品ページ＝商品5点まで。6点以上は作る前に金額を伝える）
@@ -2753,6 +2772,8 @@ def main():
         sys.exit('⚠️ 止めました（何も書きかえていません）：連絡の入口が設定に1つもありません → "tel"（電話）・"line_url"（LINE）・"parts" の "form"（フォーム）・"dm_url"・"reserve_url" のどれか1つを書いてください（「準備中」の欄は作りません。2026/11/21 ⑥-2）')
     # ①トップ・メニューのカード・後半の区画・部品（belt・cases・shop・compare）に写真が無ければ、設定の "業種" の素材写真を入れる（トップとカードが足りなければ ⚠️ で止まる。部品は 2026/11/22 ⑥-3 1周目から）
     fill_photos(c, outdir)
+    c['_st'] = sawaru.pick(c, outdir, salon=is_salon(c), food=is_inshoku(c))  # さわる最初の画面（2026/12/9）：前と後の写真が無ければ ⚠️ を出して出さない
+    sawaru.put_files(c['_st'], outdir)  # 黒板の面・木の縁の画像（12/11 K1）
     fill_a1(c, outdir)  # A1 の見せ方の素材（1画面目の後ろ・写真の帯。2026/11/24）。"photo_style":"a1" でなければ何もしない
     if c.get('layout') == 'a1trace': c['_a1_roles'] = crop_roles(c, outdir)  # 配置の型（2026/11/24）：設定の写真を 12 の役に切り出す（images/a1/）。足りなければ ⚠️ で止まる
     # ②それでも、ごあいさつ・部品に設定に書いた写真が無ければ ⚠️ で止まる（写真を置くか、設定から外す。仮の絵は作らない）
