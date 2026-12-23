@@ -94,12 +94,14 @@ tr.sub td{background:#fafcfd;font-weight:700}
     </fieldset>
 
     <fieldset><legend>ホームページのプラン</legend>
-      <label class="row"><input type="radio" name="plan" value="std" checked>スタンダード<small>初期98,000円＋月5,500円</small></label>
-      <label class="row"><input type="radio" name="plan" value="web">WEB担当者代行<small>初期98,000円＋月19,800円</small></label>
+      <label class="row"><input type="radio" name="plan" value="mamoru" checked>まもる<small>初期98,000円＋月5,500円（差しかえは1回3,300円）</small></label>
+      <label class="row"><input type="radio" name="plan" value="sodateru">そだてる<small>初期98,000円＋月11,000円（差しかえ月2回・検索の言葉と回数の確認 月1回）</small></label>
+      <label class="row"><input type="radio" name="plan" value="marugoto">まるごと<small>初期98,000円＋月29,800円（差しかえ月4回・検索の確認・Googleマップ込み・報告 月1回）</small></label>
       <label class="row"><input type="radio" name="plan" value="houjin">法人の型（複数ページ・管理画面つき）<small>初期98,000円＋ページの追加＋管理画面22,000円〜＋月19,800円（ページの追加には、全ページ数から1を引いた数を入れる）</small></label>
       <label class="row"><input type="radio" name="plan" value="none">ホームページなし<small>ロゴなどだけ</small></label>
       <label class="row"><input type="checkbox" id="remake">作り直し<small>他の人が作った今のホームページを、Lift-Off の形で作り直す。初期費用は新規と同じ 98,000円・月額はプランのまま。見立て（約1.5時間）は無料。ドメインの移しかえなど手間が増えるときは、作る前に金額をお伝えします（2026/10/23 決定）</small></label>
       <label class="row" style="display:block">ページの追加（1ページ 22,000円）<input type="number" id="pages" min="0" max="20" value="0"> ページ</label>
+      <label class="row"><input type="checkbox" id="map">地図をまかせる（月額）<small>Googleマップの投稿・口コミへの返事の下書き・数字。月11,000円（まもる・そだてるに足す。まるごとは込み。2026/12/21 本人決定）</small></label>
       <label class="row"><input type="checkbox" id="form">お問い合わせフォームを付ける<small>フォームの管理 月550円（月額に加算。2026/10/9 決定）</small></label>
     </fieldset>
 
@@ -155,14 +157,18 @@ tr.sub td{background:#fafcfd;font-weight:700}
 // 料金（税込）：決定事項.md「プラン」「ロゴ・名刺・チラシなど」のとおり
 var PRICE = {
   plans: {
-    std:  { name: 'スタンダード', init: 98000, month: 5500, items: 'スマホで見やすい縦長の1ページ／更新 月2回まで／契約の縛りなし' },
-    web:  { name: 'WEB担当者代行', init: 98000, month: 19800, items: 'スタンダードと同じ／更新 月4回まで／Googleマップの投稿 月4回・口コミ返信の下書き・月1回の報告／契約の縛りなし' },
+    // 3段（2026/12/21 本人決定 案B・HP-1221-01）。前のスタンダード・WEB担当者代行は新しいお見積もりには出さない（今のご契約のお店は請求書の「（旧）」で）
+    mamoru:   { name: 'まもる', init: 98000, month: 5500, items: 'スマホで見やすい縦長の1ページ（お知らせ・ブログ、仕事の例込み）／差しかえは1回3,300円／契約の縛りなし' },
+    sodateru: { name: 'そだてる', init: 98000, month: 11000, items: 'まもると同じ／差しかえ 月2回まで／検索の言葉と回数の確認 月1回／契約の縛りなし' },
+    marugoto: { name: 'まるごと', init: 98000, month: 29800, map: true, items: 'まもると同じ／差しかえ 月4回まで／検索の言葉と回数の確認 月1回／Googleマップの投稿 月4回・口コミへの返事の下書き・数字／報告 月1回／契約の縛りなし' },
     // 法人の型（2026/12/3 本人決定・決定事項03）：初期＝98,000円＋ページの追加 22,000円×（ページ数−1）＋管理画面 22,000円〜。管理画面の項目を足すときは毎回、作る前に見積もり
     houjin: { name: '法人の型（複数ページ・管理画面つき）', init: 98000, month: 19800, admin: 22000, items: '会社向けの複数ページ／お知らせ・実績を自分で足す・直す管理画面と、不具合の直しも月額に込み／頼む更新 月2回まで（こえた分は1回3,300円）／直すまでの目安 原則3営業日／契約の縛りなし' },
     none: null
   },
   page: 22000,
   form: 550, // お問い合わせフォームの管理（付けるお店だけ・月額に加算）
+  map_month: 11000, // 地図をまかせる（まもる・そだてるに足す月額。まるごとは込み。2026/12/21 本人決定）
+  over: 3300, // 差しかえ1回（まもるは毎回・そだてる/まるごとは回数をこえた分）
   yoyaku_month: 3300, // ネット予約（予約カレンダー）の月額（付けるお店だけ・月額に加算。2026/10/21 決定・03。12/7 本人決定で 1,100→3,300。松のお店は込み）
   remake: { name: '作り直し', init: 98000, note: '他の人が作った今のホームページを、Lift-Off の形で作り直す。見立て（約1.5時間）は無料。ドメインの移しかえなど手間が増えるときは、作る前に金額をお伝えします' }, // 初期費用は新規制作と同じ。月額はプランのまま（2026/10/23 決定・03「作り直し」）
   opts: [
@@ -170,6 +176,7 @@ var PRICE = {
     { k: 'card', name: '名刺（デザイン）', normal: 11000, member: 5500, note: '印刷用のデータでお渡し' },
     { k: 'flyer', name: 'チラシ（A4片面）', normal: 22000, member: 16500, note: '印刷用のデータでお渡し' },
     { k: 'menu', name: 'メニュー表（A4片面）', normal: 22000, member: 16500, note: '印刷用のデータでお渡し' },
+    { k: 'map1', name: '地図をまかせる（1か月だけ）', normal: 16500, member: 16500, note: 'Googleマップの投稿・口コミへの返事の下書き・数字を1か月だけ（2026/12/21 本人決定）' },
     { k: 'gmap', name: 'Googleマップの最初の整備（口コミQRカード込み）', normal: 24200, member: 13200, note: '説明文・写真・営業時間など。口コミをお願いするQRカードのデータ込み（カードだけは受けません）。2026/10/21 決定' },
     { k: 'anim', name: 'ホームページの動きの演出（1か所）', normal: 16500, member: 16500, note: 'ロゴや絵に合わせたオリジナルの動き。ホームページをご契約のお店のみ' },
     { k: 'goods', name: '商品ページの追加（1ページ・商品5点まで）', normal: 22000, member: 22000, note: '「購入する」ボタンと特定商取引法の表示のページ込み。ホームページをご契約のお店のみ。商品の追加・入れかえは更新1回。6点以上や配送・在庫の管理が要るときは作る前に金額をお伝えします（2026/10/10 決定）' },
@@ -191,7 +198,7 @@ PRICE.opts.forEach(function(o){
   box.appendChild(d);
 });
 
-function plan(){ var r = document.querySelector('input[name=plan]:checked'); return r ? r.value : 'std'; }
+function plan(){ var r = document.querySelector('input[name=plan]:checked'); return r ? r.value : 'mamoru'; }
 function member(){ return plan() !== 'none'; }
 function base(o){ return member() ? o.member : o.normal; }
 
@@ -217,9 +224,11 @@ function draw(){
   });
   $('tFirst').innerHTML = first.length ? first.map(function(r){ return '<tr><td>' + esc(r[0]) + (r[3] ? '<br><small style="color:#4A5F72">' + esc(r[3]) + '</small>' : '') + '</td><td class="n">' + r[1] + '</td><td class="n">' + yen(r[2]) + '</td></tr>'; }).join('') + '<tr class="sub"><td>はじめにお支払い 合計</td><td></td><td class="n">' + yen(firstSum) + '</td></tr>' : '<tr><td class="empty" colspan="3">なし</td></tr>';
   var hasYoyaku = !!(p && $('o-yoyaku').checked);
-  var month = p ? p.month + (hasForm ? PRICE.form : 0) + (hasYoyaku ? PRICE.yoyaku_month : 0) : 0;
+  var hasMap = !!(p && !p.map && p.init && $('map').checked && plan() !== 'houjin');
+  var month = p ? p.month + (hasForm ? PRICE.form : 0) + (hasYoyaku ? PRICE.yoyaku_month : 0) + (hasMap ? PRICE.map_month : 0) : 0;
   $('tMonth').innerHTML = p ? '<tr><td>' + esc(p.name) + ' 月額<br><small style="color:#4A5F72">' + esc(p.items) + '</small></td><td class="n">' + yen(p.month) + '</td></tr>' +
     (hasForm ? '<tr><td>お問い合わせフォームの管理 月額<br><small style="color:#4A5F72">フォームを付けるお店だけ。毎月の月額と一緒にご請求</small></td><td class="n">' + yen(PRICE.form) + '</td></tr>' : '') +
+    (hasMap ? '<tr><td>地図をまかせる 月額<br><small style="color:#4A5F72">Googleマップの投稿・口コミへの返事の下書き・数字。順位はお約束できません</small></td><td class="n">' + yen(PRICE.map_month) + '</td></tr>' : '') +
     (hasYoyaku ? '<tr><td>ネット予約（予約カレンダー） 月額<br><small style="color:#4A5F72">ネット予約を付けるお店だけ。毎月の月額と一緒にご請求</small></td><td class="n">' + yen(PRICE.yoyaku_month) + '</td></tr>' : '') : '<tr><td class="empty" colspan="2">なし</td></tr>';
   function total(m){ var t = firstSum + month * m; return t; }
   $('tTotal').innerHTML = p ? [12, 24].map(function(m){ return '<tr><td>公開から' + (m / 12) + '年（' + m + 'か月）使うと</td><td class="n">' + yen(total(m)) + '</td></tr>'; }).join('') : '<tr><td>合計</td><td class="n">' + yen(firstSum) + '</td></tr>';
@@ -228,7 +237,8 @@ function draw(){
   var memo = $('memo').value; $('memoOut').style.display = memo ? '' : 'none'; $('memoOut').textContent = memo ? 'メモ：' + memo : '';
   var n = ['金額はすべて税込です。', 'お支払いは銀行振込です。初期費用は公開のとき、あわせてのご依頼（ロゴなど）はお渡しのときにご請求します。月額は公開の翌月分から、毎月末までにお振込みください。振込手数料はお店のご負担です。'];
   if (p) n.push('ドメイン（ホームページの住所）はお店の名義で取り、代金（年2,000円前後〜。種類で変わります）はお店からドメインの会社へ直接お支払いいただきます（この見積もりには入っていません）。やめるときはサイトのデータを一式お渡しします。');
-  if (p) n.push('月の回数をこえた更新は1回3,300円、ページの追加は1ページ22,000円です。');
+  if (p) n.push(plan() === 'houjin' ? '月の回数をこえた更新は1回3,300円、ページの追加は1ページ22,000円です。' : '写真や文の差しかえは、まもるは1回3,300円、そだてる・まるごとは月の回数をこえた分が1回3,300円です。ページの追加は1ページ22,000円です。公開したあとに作りや仕様を変えるときは、別にお見積もりします。');
+  if (p) n.push('検索やGoogleマップでの順位、お客さまの数はお約束できません。');
   if (p && p.admin) n.push('法人の型は、1ページ目が初期費用に含まれ、2ページ目から1ページ22,000円です（例：5ページで、はじめにお支払いいただく額は208,000円〜）。管理画面の項目を足すときは、作る前に別にお見積もりします。不具合を直すまでの目安は原則3営業日です。');
   if (first.some(function(r){ return /ロゴ|名刺|チラシ|メニュー/.test(r[0]); })) n.push('ロゴ・名刺・チラシ・メニュー表は直し2回まで含みます。印刷代は実費でお店のご負担です。両面・載せるものが多い・撮影が要るときは、作る前に金額をお伝えします。');
   $('notes').innerHTML = n.map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('');
@@ -236,11 +246,11 @@ function draw(){
 }
 
 // 入力を残す（ブラウザに）
-function save(){ try { var o = { shop: $('shop').value, date: $('date').value, seq: $('seq').value, plan: plan(), pages: $('pages').value, form: $('form').checked, remake: $('remake').checked, memo: $('memo').value, opts: {} };
+function save(){ try { var o = { shop: $('shop').value, date: $('date').value, seq: $('seq').value, plan: plan(), pages: $('pages').value, form: $('form').checked, map: $('map').checked, remake: $('remake').checked, memo: $('memo').value, opts: {} };
   PRICE.opts.forEach(function(x){ o.opts[x.k] = { on: $('o-' + x.k).checked, v: $('a-' + x.k).value, auto: $('a-' + x.k).getAttribute('data-auto') }; });
   localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
 function load(){ try { var o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!o) return;
-  $('shop').value = o.shop || ''; $('date').value = o.date || ''; $('seq').value = o.seq || 1; $('pages').value = o.pages || 0; $('form').checked = !!o.form; $('remake').checked = !!o.remake; $('memo').value = o.memo || '';
+  $('shop').value = o.shop || ''; $('date').value = o.date || ''; $('seq').value = o.seq || 1; $('pages').value = o.pages || 0; $('form').checked = !!o.form; $('map').checked = !!o.map; $('remake').checked = !!o.remake; $('memo').value = o.memo || '';
   var r = document.querySelector('input[name=plan][value="' + o.plan + '"]'); if (r) r.checked = true;
   PRICE.opts.forEach(function(x){ var s = o.opts && o.opts[x.k]; if (!s) return; $('o-' + x.k).checked = s.on; $('a-' + x.k).value = s.v; $('a-' + x.k).setAttribute('data-auto', s.auto || ''); }); } catch (e) {} }
 

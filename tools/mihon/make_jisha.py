@@ -48,7 +48,7 @@ UTSURI = {
     'ryokin': 'ryokin/', 'price': 'ryokin/', 'ptabs': 'ryokin/', 'pview': 'ryokin/', 'ptrack': 'ryokin/', 'pt-std': 'ryokin/', 'pt-web': 'ryokin/',
     'sim': 'ryokin/', 'sim-m': 'ryokin/', 'sim-out': 'ryokin/', 'sim-table': 'ryokin/',
     'incl': 'ryokin/#incl', 'total': 'ryokin/#total', 'extra': 'ryokin/#tsuika', 'pay': 'ryokin/#pay', 'option': 'ryokin/#option',
-    'price-std': 'ryokin/#price-std', 'price-web': 'ryokin/#price-web', 'quiz': 'ryokin/#quiz',
+    'price-std': 'ryokin/#price-mamoru', 'price-web': 'ryokin/#price-marugoto', 'quiz': 'ryokin/#quiz',  # price-std・price-web は前の2段の名札(12/23 に3段へ)
     'nagare': 'nagare/', 'flow': 'nagare/', 'steps': 'nagare/',
     'faq': 'nagare/#faq', 'faq-start': 'nagare/#faq', 'faq-money': 'nagare/#faq', 'faq-more': 'nagare/#faq',
     'trust': 'nagare/#trust', 'data': 'nagare/#data', 'promise': 'nagare/#promise', 'person': 'nagare/#person', 'name': 'nagare/#name', 'same': 'nagare/#same',
@@ -59,10 +59,9 @@ UTSURI = {
 
 # ───────── 料金(jisha_ryokin.json が元。文の中の {¥名前} を「5,500円」の形にする) ─────────
 RYOKIN = {k: v for k, v in json.load(open(os.path.join(HERE, 'jisha_ryokin.json'), encoding='utf-8')).items() if not k.startswith('_')}
-RYOKIN['std_1nen'] = RYOKIN['shoki'] + RYOKIN['std_getsu'] * 12
-RYOKIN['std_2nen'] = RYOKIN['shoki'] + RYOKIN['std_getsu'] * 24
-RYOKIN['web_1nen'] = RYOKIN['shoki'] + RYOKIN['web_getsu'] * 12
-RYOKIN['web_2nen'] = RYOKIN['shoki'] + RYOKIN['web_getsu'] * 24
+for _k in ('mamoru', 'sodateru', 'marugoto'):  # 3段(2026/12/23 HP-1221-01・本人 12/21 案B)
+    RYOKIN[_k + '_1nen'] = RYOKIN['shoki'] + RYOKIN[_k + '_getsu'] * 12
+    RYOKIN[_k + '_2nen'] = RYOKIN['shoki'] + RYOKIN[_k + '_getsu'] * 24
 
 
 def yen(s):
@@ -311,7 +310,7 @@ TOP_BODY = '''<section class="hero ura">
   <h1>お店のホームページ、<br>作ったあとも<br>引き受けます。</h1>
   <div class="sp-only sp-mihon"><a class="btn btn-shu" href="{R}soudan/">まずは相談する（無料・お気軽に）</a></div>
   <p class="lead">作って終わりにせず、お休みのお知らせやメニューの変更も、LINEや電話でひと言いただければこちらで直します。パソコンが苦手でも大丈夫です。</p>
-  <p class="kingaku"><b>月額 {¥std_getsu}から</b>　初期費用 {¥shoki}（税込）<br>更新は月2回まで月額に込み／契約の縛りなし</p>
+  <p class="kingaku"><b>月額 {¥mamoru_getsu}から</b>　初期費用 {¥shoki}（税込）<br>毎月のプランは3つ／契約の縛りなし</p>
   <a class="btn btn-shu pc-only" href="{R}soudan/">まずは相談する（無料・お気軽に）</a><a class="yaji" href="{R}samples/">見本を見る</a>
  </div>
 </div>
@@ -353,8 +352,8 @@ TOP_BODY = '''<section class="hero ura">
  <div class="wrap">
   <span class="soe">料金</span><h2 class="h2">料金は、すべて税込です</h2>
   <div class="ryokin-ichi">
-   <div><dl><div><dt>スタンダード</dt><dd>月 {¥std_getsu}</dd></div><div><dt>WEB担当者代行</dt><dd>月 {¥web_getsu}</dd></div><div><dt>初期費用</dt><dd>{¥shoki}</dd></div></dl>
-   <p class="chiisa">料金はすべて税込／更新は月2回まで月額に込み／契約の縛りなし</p></div>
+   <div><dl><div><dt>まもる</dt><dd>月 {¥mamoru_getsu}</dd></div><div><dt>そだてる</dt><dd>月 {¥sodateru_getsu}</dd></div><div><dt>まるごと</dt><dd>月 {¥marugoto_getsu}</dd></div><div><dt>初期費用</dt><dd>{¥shoki}</dd></div></dl>
+   <p class="chiisa">料金はすべて税込／差しかえ（更新）は、そだてるが月2回・まるごとが月4回まで込み／契約の縛りなし</p></div>
    <a class="yaji" href="{R}ryokin/">料金を見る</a>
   </div>
  </div>
@@ -474,7 +473,7 @@ DEKIRU_ITEMS = [
     ('問い合わせを受ける', '', 'お問い合わせフォームやネット予約の受付をつけられます。予約は RESERVA かGoogleカレンダーで受け付けます。電話・LINEの予約ボタンは、ページの上・中ほど・いちばん下に置きます。'),
     ('ネットで予約を受ける', '予約カレンダー', 'お客さまはスマホで空いている時間を選んで予約。お店は営業日をスマホで入れるだけ。予約が入ると、お客さまとお店にメールが届きます（ご契約のお店 初期 {¥yoyaku_shoki}〜＋月 {¥yoyaku_getsu}・税込）。<a href="' + DEMO + '" target="_blank" rel="noopener">デモを試す（架空のお店）</a>'),
     ('直す・更新する', '公開したあとも', '営業日やメニュー、写真の入れ替えは、ひと言いただければこちらで。依頼には原則3営業日以内に対応します。定休日や臨時のお休みを入れた「○月の営業日」の表も、A4の印刷用データでお作りします（<a href="{R}ryokin/#tsuika">料金</a>）。'),
-    ('Googleマップを整える・任せる', '', 'お店の説明・写真・営業時間・予約のリンクなど、最初の整備をします。WEB担当者代行なら、投稿（月4回）・口コミへの返事の下書き・毎月の報告まで任せられます（<a href="{R}ryokin/">料金</a>）。'),
+    ('Googleマップを整える・任せる', '', 'お店の説明・写真・営業時間・予約のリンクなど、最初の整備をします。そのあとは「地図をまかせる」（月{¥map_getsu}）か、まるごとプランで、投稿・口コミへの返事の下書き・数字のお知らせまで任せられます（<a href="{R}ryokin/">料金</a>）。'),
     ('ネットで売る', '商品ページ', 'お店の商品を5点まで載せて、「購入する」ボタンからSquare でお支払いいただけます。特定商取引法の表示もこちらで用意します（<a href="{RR}samples/shop/index.html">見本を見る</a>）。'),
     ('ロゴ・名刺・チラシ・メニュー表', '', 'ホームページと同じ色・言葉でそろえて作れます。印刷用のデータでお渡しします（<a href="{R}ryokin/#option">料金</a>）。'),
 ]
@@ -506,8 +505,9 @@ def make_dekiru():
 
 # ───────── 4. 料金 ─────────
 RYOKIN_CSS = '''
-.pl{display:flex;justify-content:space-between;border-top:1px solid #18222E}
+.pl{display:flex;flex-wrap:wrap;justify-content:space-between;border-top:1px solid #18222E}
 .pl>li{width:31%;padding-top:28px}
+.pl>#price-houjin{width:100%;margin-top:40px;border-top:1px solid #D8D1C3}
 .pl .na{font-size:12px;letter-spacing:.2em;color:#846A3C}
 .pl h2{font-size:24px;margin:4px 0 6px}
 .pl .muki{font-size:14px;color:#6B7380;margin-bottom:12px}
@@ -552,19 +552,19 @@ RYOKIN_CSS = '''
 
 
 RYOKIN_JS = '''<script>
-// どのプランが合う？(今のサイトと同じ決め方):更新が月3回以上 か Googleマップの投稿も任せたい → WEB担当者代行/それ以外 → スタンダード。2つそろったら、その列に「合いそう」の印
+// どのプランが合う？(12/23 3段):Googleマップも任せたい か 差しかえが月3回以上 → まるごと/月2回くらい → そだてる/ほとんどない → まもる。2つそろったら、その列に「合いそう」の印
 (function(){
   var q = document.getElementById('quiz'), out = document.getElementById('quiz-out'); if (!q) return;
-  var NAME = { std: 'スタンダード', web: 'WEB担当者代行' };
+  var NAME = { mamoru: 'まもる', sodateru: 'そだてる', marugoto: 'まるごと' };
   function val(n){ var el = q.querySelector('input[name=' + n + ']:checked'); return el ? el.value : null; }
   function mark(k){
-    var ids = ['price-std', 'price-web'], i, li;
+    var ids = ['price-mamoru', 'price-sodateru', 'price-marugoto'], i, li;
     for (i = 0; i < ids.length; i++) { li = document.getElementById(ids[i]); if (li) li.className = (k && ids[i] === 'price-' + k) ? 'au-on' : ''; }
   }
   q.addEventListener('change', function(){
     var a = val('q1'), b = val('q2'), n = (a ? 1 : 0) + (b ? 1 : 0);
     if (n < 2) { out.textContent = 'あと' + (2 - n) + 'つ'; mark(null); return; }
-    var k = (a === '4' || b === 'yes') ? 'web' : 'std';
+    var k = (a === '4' || b === 'yes') ? 'marugoto' : (a === '2' ? 'sodateru' : 'mamoru');
     mark(k);
     out.innerHTML = '<b>目安</b>' + NAME[k] + 'が合いそうです。相談で一緒に決めます。';
   });
@@ -578,33 +578,36 @@ def make_ryokin():
  <p class="lead">すべて税込です。お問い合わせフォームは、付けるお店だけ「フォームの管理」月{¥form_kanri}が月額に加わります。ドメイン（ホームページの住所）の代金は、お店からドメインの会社へ直接お支払いいただきます（年{¥domain_nen}前後〜）。</p></section>
  <div class="quiz" id="quiz"><div class="quiz-tx"><span class="soe">どのプランが合う？</span><p class="nezu">2つ答えると、合いそうなプランに印が付きます。目安です。相談で一緒に決めます。</p></div>
   <ol class="quiz-q">
-   <li><span class="toi">更新は月に何回くらい？</span><span class="ch"><label><input type="radio" name="q1" value="2"><span>月2回まで</span></label><label><input type="radio" name="q1" value="4"><span>月3回以上</span></label></span></li>
+   <li><span class="toi">写真や文の差しかえは月に何回くらい？</span><span class="ch"><label><input type="radio" name="q1" value="0"><span>ほとんどない</span></label><label><input type="radio" name="q1" value="2"><span>月2回くらい</span></label><label><input type="radio" name="q1" value="4"><span>月3回以上</span></label></span></li>
    <li><span class="toi">Googleマップの投稿も任せたい？</span><span class="ch"><label><input type="radio" name="q2" value="yes"><span>はい</span></label><label><input type="radio" name="q2" value="no"><span>いいえ</span></label></span></li>
   </ol>
   <p class="quiz-out" id="quiz-out" aria-live="polite"></p></div>
  <ul class="pl">
-  <li id="price-std"><span class="na">お店・おすすめ</span><span class="au">合いそう</span><h2>スタンダード</h2><p class="muki">作って、ときどき更新する基本のプラン</p><p class="gaku"><small>月額</small>{¥std_getsu}</p><p class="sho">初期 {¥shoki}</p>
-   <dl><dt>サイト</dt><dd>スマホで見やすい縦長の1ページ</dd><dt>更新</dt><dd>月2回まで</dd><dt>契約期間</dt><dd>縛りなし</dd></dl></li>
-  <li id="price-web"><span class="na">お店</span><span class="au">合いそう</span><h2>WEB担当者代行</h2><p class="muki">ネットのことは、まるごと任せたい方に</p><p class="gaku"><small>月額</small>{¥web_getsu}</p><p class="sho">初期 {¥shoki}</p>
-   <dl><dt>サイト</dt><dd>スタンダードと同じ</dd><dt>更新</dt><dd>月4回まで</dd><dt>Googleマップ</dt><dd>お知らせの投稿 月4回、口コミへの返信文の下書き</dd><dt>報告</dt><dd>月1回、サイトの見られ方を簡単にお知らせ</dd><dt>契約期間</dt><dd>縛りなし</dd></dl></li>
+  <li id="price-mamoru"><span class="na">お店</span><span class="au">合いそう</span><h2>まもる</h2><p class="muki">作ったサイトを、きちんと動かし続ける</p><p class="gaku"><small>月額</small>{¥mamoru_getsu}</p><p class="sho">初期 {¥shoki}</p>
+   <dl><dt>サイト</dt><dd>スマホで見やすい縦長の1ページ（お知らせ・ブログ、仕事の例のページ込み）</dd><dt>差しかえ</dt><dd>その都度 1回{¥koushin_tsuika}</dd><dt>検索の言葉と回数の確認</dt><dd>なし</dd><dt>Googleマップ</dt><dd>追加で任せられます（地図をまかせる 月{¥map_getsu}）</dd><dt>契約期間</dt><dd>縛りなし</dd></dl></li>
+  <li id="price-sodateru"><span class="na">お店・おすすめ</span><span class="au">合いそう</span><h2>そだてる</h2><p class="muki">ときどき直して、見つけてもらいやすく</p><p class="gaku"><small>月額</small>{¥sodateru_getsu}</p><p class="sho">初期 {¥shoki}</p>
+   <dl><dt>サイト</dt><dd>まもると同じ</dd><dt>差しかえ</dt><dd>月2回まで込み</dd><dt>検索の言葉と回数の確認</dt><dd>月1回（どんな言葉で何回見つけてもらえたか）</dd><dt>Googleマップ</dt><dd>追加で任せられます（地図をまかせる 月{¥map_getsu}）</dd><dt>契約期間</dt><dd>縛りなし</dd></dl></li>
+  <li id="price-marugoto"><span class="na">お店</span><span class="au">合いそう</span><h2>まるごと</h2><p class="muki">ネットのことは、まるごと任せたい方に</p><p class="gaku"><small>月額</small>{¥marugoto_getsu}</p><p class="sho">初期 {¥shoki}</p>
+   <dl><dt>サイト</dt><dd>まもると同じ</dd><dt>差しかえ</dt><dd>月4回まで込み</dd><dt>検索の言葉と回数の確認</dt><dd>月1回</dd><dt>Googleマップ</dt><dd>込み（お知らせの投稿 月4回、口コミへの返事の下書き、数字のお知らせ）</dd><dt>報告</dt><dd>月1回、まとめてお知らせ</dd><dt>契約期間</dt><dd>縛りなし</dd></dl></li>
   <li id="price-houjin"><span class="na">会社</span><h2>会社のホームページ</h2><p class="muki">ページの多い会社のホームページ</p><p class="gaku" style="font-size:24px">お問い合わせ</p><p class="sho">料金はお問い合わせください</p>
    <dl><dt>中身</dt><dd>会社案内・事業・実績・採用など</dd><dt>更新</dt><dd>お知らせや実績は、管理画面から社内で書き足せます</dd></dl></li>
  </ul>
- <ul class="erabu"><li>長く使う予定ならスタンダード</li><li>Googleマップも任せたいならWEB担当者代行</li></ul>
+ <ul class="erabu"><li>直すことが少ないなら、まもる</li><li>月に1〜2回は直したい・見つけてもらえているか知りたいなら、そだてる</li><li>Googleマップも一緒に任せたいなら、まるごと（そだてる＋地図をまかせるより、差しかえと報告が多くなります）</li><li>どのプランも、検索や地図での順位・お客さまの数はお約束できません。見つけてもらいやすくする手入れをします。</li></ul>
 
  <section class="bu" id="incl"><div class="futari">
   <div><span class="soe">初期費用</span><h2 class="h2">初期費用（{¥shoki}）に<br>含まれるもの</h2>
-   <ul class="fukumu"><li>デザイン・文章の整え・ページづくり</li><li>スマホ・パソコンの両方で見やすく</li><li>お問い合わせフォームの設置（付けるお店だけ。管理は月{¥form_kanri}）</li><li>独自ドメインの取得と設定</li><li>Googleの検索に登録する設定</li><li>お店の地図をサイトに載せる</li></ul>
+   <ul class="fukumu"><li>デザイン・文章の整え・ページづくり</li><li>スマホ・パソコンの両方で見やすく</li><li>お問い合わせフォームの設置（付けるお店だけ。管理は月{¥form_kanri}）</li><li>独自ドメインの取得と設定</li><li>Googleの検索に登録する設定</li><li>お店の地図をサイトに載せる</li><li>お知らせ・ブログと、仕事の例を載せる場所</li></ul>
+   <p class="chiisa" style="margin-top:16px">公開したあとに作りや仕様を変えるときは、別にお見積もりします。</p>
    <p class="chiisa" style="margin-top:16px">ネット予約（RESERVA など）のつなぎこみもご相談ください。Googleマップのお店情報（説明文・写真・営業時間など）の最初の整備は別料金です（下の「ロゴ・名刺・チラシなどもお作りします」）。</p></div>
   <div id="total"><span class="soe">合計の目安</span><h2 class="h2">お支払いの合計の目安<br>（税込）</h2><p class="lead">初期費用と、公開してからの月額を足した金額です。</p>
    <table class="hyo"><thead><tr><th>プラン</th><th class="kin">1年使うと</th><th class="kin">2年使うと</th></tr></thead>
-   <tbody><tr><td>スタンダード</td><td class="kin">{¥std_1nen}</td><td class="kin">{¥std_2nen}</td></tr><tr><td>WEB担当者代行</td><td class="kin">{¥web_1nen}</td><td class="kin">{¥web_2nen}</td></tr></tbody></table></div>
+   <tbody><tr><td>まもる</td><td class="kin">{¥mamoru_1nen}</td><td class="kin">{¥mamoru_2nen}</td></tr><tr><td>そだてる</td><td class="kin">{¥sodateru_1nen}</td><td class="kin">{¥sodateru_2nen}</td></tr><tr><td>まるごと</td><td class="kin">{¥marugoto_1nen}</td><td class="kin">{¥marugoto_2nen}</td></tr></tbody></table></div>
  </div></section>
 
  <section class="bu" id="tsuika"><div class="futari">
   <div><span class="soe">追加</span><h2 class="h2">追加でお願いする場合</h2>
-   <table class="hyo"><tbody><tr><td>回数をこえた更新</td><td class="kin">1回 {¥koushin_tsuika}</td></tr><tr><td>ページの追加</td><td class="kin">1ページ {¥page_tsuika}</td></tr><tr><td>毎月の営業日の表</td><td class="kin">最初の作成 {¥eigyoubi_hyo}<br>以後は月ごとに更新1回（{¥koushin_tsuika}）</td></tr></tbody></table>
-   <p class="chiisa" style="margin-top:16px">更新は、1回のご依頼（LINEなら1通分）でまとめていただいた変更を「1回」と数えます。ページの作り直しや新しい項目の追加など大きな変更は、別にご相談させてください。</p></div>
+   <table class="hyo"><tbody><tr><td>差しかえ（まもる・回数をこえた分）</td><td class="kin">1回 {¥koushin_tsuika}</td></tr><tr><td>地図をまかせる（まもる・そだてるに足す）</td><td class="kin">月 {¥map_getsu}<br>1か月だけなら {¥map_ikkagetsu}</td></tr><tr><td>ページの追加</td><td class="kin">1ページ {¥page_tsuika}</td></tr><tr><td>毎月の営業日の表</td><td class="kin">最初の作成 {¥eigyoubi_hyo}<br>以後は月ごとに更新1回（{¥koushin_tsuika}）</td></tr></tbody></table>
+   <p class="chiisa" style="margin-top:16px">差しかえ（更新）は、1回のご依頼（LINEなら1通分）でまとめていただいた変更を「1回」と数えます。地図をまかせるは、お知らせの投稿・口コミへの返事の下書き・数字のお知らせです（まるごとには込み）。ページの作り直しや新しい項目の追加など大きな変更は、別にご相談させてください。</p></div>
   <div id="pay"><span class="soe">お支払い</span><h2 class="h2">お支払い方法</h2>
    <table class="hyo"><tbody><tr><td>方法</td><td>お振込み（振込手数料はお店のご負担です）</td></tr><tr><td>初期費用</td><td>公開のときにご請求します</td></tr><tr><td>月額</td><td>公開の翌月分から、毎月末までにお振込みください</td></tr><tr><td>請求書</td><td>インボイス（適格請求書）に対応しています</td></tr></tbody></table>
    <p class="chiisa" style="margin-top:16px">紹介料などの仕組みはありません。</p></div>
@@ -638,7 +641,7 @@ def make_ryokin():
  </section>
 </main>
 '''
-    page('ryokin', '料金｜Lift-Off ホームページ制作', '料金はすべて税込。スタンダード 月{¥std_getsu}・WEB担当者代行 月{¥web_getsu}、初期費用 {¥shoki}。契約の縛りなし。',
+    page('ryokin', '料金｜Lift-Off ホームページ制作', '料金はすべて税込。まもる 月{¥mamoru_getsu}・そだてる 月{¥sodateru_getsu}・まるごと 月{¥marugoto_getsu}、初期費用 {¥shoki}。契約の縛りなし。',
          RYOKIN_CSS, body, js=RYOKIN_JS)
 
 
@@ -683,7 +686,7 @@ FAQ = [
         ('やめるときはどうなりますか？', 'サイトのデータをすべてお渡しします。ドメイン（ホームページの住所）もお店の名義なので、そのまま使い続けられます（ドメイン代は、はじめからお店のお支払いです）。'),
     ]),
     ('あわせて頼めること', [
-        ('Googleマップのお店情報も整えてもらえますか？', 'できます。説明文・写真・営業時間などの最初の整備は別料金で、ホームページをご契約のお店は{¥gmap_keiyaku}〜（通常{¥gmap_tsujo}〜・口コミQRカード込み）です。WEB担当者代行プランでは、そのあとのお知らせの投稿（月4回）と、口コミへの返信文の下書きを毎月行います。'),
+        ('Googleマップのお店情報も整えてもらえますか？', 'できます。説明文・写真・営業時間などの最初の整備は別料金で、ホームページをご契約のお店は{¥gmap_keiyaku}〜（通常{¥gmap_tsujo}〜・口コミQRカード込み）です。そのあとのお知らせの投稿・口コミへの返信文の下書き・数字のお知らせは「地図をまかせる」（月{¥map_getsu}・1か月だけなら{¥map_ikkagetsu}）で、まるごとプランには込みです（投稿は月4回）。順位はお約束できません。'),
         ('ロゴや名刺、チラシも作ってもらえますか？', 'できます。料金は「料金」の中の「<a href="{R}ryokin/#option">ロゴ・名刺・チラシなどもお作りします</a>」をご覧ください（ホームページをご契約のお店は割引があります）。メニュー表も作れます。ロゴはいくつか案をお見せして、選んでいただいてから仕上げます。ホームページ・Instagram・Googleマップ・名刺のロゴを同じ日にそろえて切りかえると、お店の印象がばらばらになりません。'),
         ('ネットで商品を売れますか？', 'できます。商品ページ1ページ・商品5点までで{¥shohin_keiyaku}〜（ホームページをご契約のお店）です。支払いはSquare のしくみで、手数料はお店からSquare へお支払いいただきます。売る物や点数をうかがって、作る前に金額をお伝えします。'),
         ('ネット予約もつけられますか？', 'つけられます。お客さまがスマホで空いている時間を選んで予約できるページを足します。お店は営業日をスマホで入れるだけです。料金は「料金」の中の<a href="{R}ryokin/#option">表</a>をご覧ください。<a href="' + DEMO + '" target="_blank" rel="noopener">架空のお店のデモ</a>で試せます。'),

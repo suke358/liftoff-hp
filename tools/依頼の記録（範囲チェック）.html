@@ -115,10 +115,13 @@ td:first-child{white-space:nowrap;font-size:12.5px}
 <script>
 // 料金（税込）：決定事項.md のとおり
 var PRICE = {
-  plans: { std: { name: 'スタンダード', init: 98000, upd: 2 }, web: { name: 'WEB担当者代行', init: 98000, upd: 4 }, none: { name: 'ホームページなし', init: 0, upd: 0 } },
+  plans: { mamoru: { name: 'まもる', init: 98000, upd: 0 }, sodateru: { name: 'そだてる', init: 98000, upd: 2 }, marugoto: { name: 'まるごと', init: 98000, upd: 4 }, // 3段：2026/12/21 本人決定（HP-1221-01）。まもるは差しかえが毎回1回3,300円
+    std: { name: '（旧）スタンダード', init: 98000, upd: 2 }, web: { name: '（旧）WEB担当者代行', init: 98000, upd: 4 }, 
+    /* std・web は前からのご契約のお店の分だけ */
+    none: { name: 'ホームページなし', init: 0, upd: 0 } },
   over: 3300, page: 22000, fixes: 2,
   remake: { name: '作り直し', init: 98000 }, // 今のホームページを Lift-Off の形で作り直す。初期費用は新規と同じ（2026/10/23 決定・03）
-  opts: { logo: ['ロゴ', 33000, 22000], card: ['名刺（デザイン）', 11000, 5500], flyer: ['チラシ（A4片面）', 22000, 16500], menu: ['メニュー表（A4片面）', 22000, 16500], gmap: ['Googleマップの最初の整備（口コミQRカード込み）', 24200, 13200], anim: ['ホームページの動きの演出（1か所）', 16500, 16500], goods: ['商品ページの追加（1ページ・商品5点まで）', 22000, 22000], yoyaku: ['ネット予約（予約カレンダー）の設置', 22000, 22000], netshop: ['ネットショップの手直し（見立て書＋商品5点までの直し）', 33000, 22000], dealer: ['取扱店を増やす資料（A4 2枚＋申し込みの入口）', 33000, 22000] } // 2026/10/21：gmap を 24,200／13,200 に（口コミQRカード込み）。yoyaku は別に月 3,300円（12/7 に 1,100円から変更・松は込み）
+  opts: { map1: ['地図をまかせる（1か月だけ）', 16500, 16500], logo: ['ロゴ', 33000, 22000], card: ['名刺（デザイン）', 11000, 5500], flyer: ['チラシ（A4片面）', 22000, 16500], menu: ['メニュー表（A4片面）', 22000, 16500], gmap: ['Googleマップの最初の整備（口コミQRカード込み）', 24200, 13200], anim: ['ホームページの動きの演出（1か所）', 16500, 16500], goods: ['商品ページの追加（1ページ・商品5点まで）', 22000, 22000], yoyaku: ['ネット予約（予約カレンダー）の設置', 22000, 22000], netshop: ['ネットショップの手直し（見立て書＋商品5点までの直し）', 33000, 22000], dealer: ['取扱店を増やす資料（A4 2枚＋申し込みの入口）', 33000, 22000] } // 2026/10/21：gmap を 24,200／13,200 に（口コミQRカード込み）。yoyaku は別に月 3,300円（12/7 に 1,100円から変更・松は込み）
 };
 var KEY = 'liftoff-requests-v1', $ = function(i){ return document.getElementById(i); };
 var db = { shops: {}, cur: '' };
@@ -150,7 +153,7 @@ $('fromEst').addEventListener('click', function(){
 });
 $('newShop').addEventListener('click', function(){
   var n = prompt('お店の名前'); if (!n) return;
-  var p = prompt('プラン（std＝スタンダード／web＝代行／none＝ホームページなし）', 'std'); if (!PRICE.plans[p]) { alert('std・web・none のどれかで入れてください'); return; }
+  var p = prompt('プラン（mamoru＝まもる／sodateru＝そだてる／marugoto＝まるごと／std・web＝前からのお店／none＝ホームページなし）', 'mamoru'); if (!PRICE.plans[p]) { alert('mamoru・sodateru・marugoto・std・web・none のどれかで入れてください'); return; }
   db.shops[n] = makeShop(n, p, 0, {}); db.cur = n; save(); all();
 });
 $('delShop').addEventListener('click', function(){ var s = shop(); if (!s) return; if (!confirm('「' + s.name + '」と、その依頼の記録をすべて消しますか？（元に戻せません）')) return; delete db.shops[db.cur]; db.cur = ''; save(); all(); });
@@ -182,6 +185,8 @@ function decide(kind, date, text, pages, otherPrice, ignoreId){
   if (kind === 'update') {
     var used = live.filter(function(l){ return l.kind === 'update' && l.judge === 'in' && monthOf(l.date) === monthOf(date); }).length;
     if (used < P.upd) { r.why = 'この月の更新 ' + (used + 1) + '回目（' + P.upd + '回まで）'; return r; }
+    if (P.upd === 0) { r.judge = 'out'; r.price = PRICE.over; r.why = 'まもるは差しかえが毎回 1回3,300円です';
+      r.msg = 'ご依頼ありがとうございます。まもるのプランでは、写真や文の差しかえは1回3,300円（税込）になります。このまま進めてよろしいですか？'; return r; }
     r.judge = 'out'; r.price = PRICE.over; r.why = 'この月の更新は ' + P.upd + '回を使い切っています（回数をこえた更新は1回3,300円）';
     r.msg = 'ご依頼ありがとうございます。今月の更新は ' + P.upd + '回分を使っているため、この更新は1回3,300円（税込）になります。\n来月の分として、来月1日以降に直すこともできます。どちらがよろしいですか？';
     return r;

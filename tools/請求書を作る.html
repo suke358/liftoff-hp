@@ -86,13 +86,14 @@ thead th{background:var(--sky);font-size:11.5px;border-bottom:1.5px solid var(--
     </fieldset>
 
     <fieldset><legend>請求する内容</legend>
-      <label class="blk">プラン<select id="plan"><option value="std">スタンダード</option><option value="web">WEB担当者代行</option><option value="houjin">法人の型（複数ページ）</option><option value="none">ホームページなし</option></select></label>
+      <label class="blk">プラン<select id="plan"><option value="mamoru">まもる</option><option value="sodateru">そだてる</option><option value="marugoto">まるごと</option><option value="std">（旧）スタンダード</option><option value="web">（旧）WEB担当者代行</option><option value="houjin">法人の型（複数ページ）</option><option value="none">ホームページなし</option></select></label>
       <div class="adds">
         <button type="button" data-add="init">＋初期費用</button>
         <button type="button" data-add="remake">＋作り直し 初期費用</button>
         <button type="button" data-add="month">＋月額</button>
         <button type="button" data-add="form">＋フォームの管理（月額）</button>
-        <button type="button" data-add="over">＋回数をこえた更新</button>
+        <button type="button" data-add="map">＋地図をまかせる 月額</button>
+        <button type="button" data-add="over">＋差しかえ・回数をこえた更新</button>
         <button type="button" data-add="page">＋ページの追加</button>
         <button type="button" data-add="cms">＋管理画面（法人の型）</button>
         <button type="button" data-add="logo">＋ロゴ</button>
@@ -152,11 +153,14 @@ thead th{background:var(--sky);font-size:11.5px;border-bottom:1.5px solid var(--
 
 <script>
 var PRICE = { // 税込。決定事項.md のとおり（変わったらここを直す。「お見積もりを作る.html」も同じ）
-  plans: { std: { name: 'スタンダード', init: 98000, month: 5500 }, web: { name: 'WEB担当者代行', init: 98000, month: 19800 }, houjin: { name: '法人の型（複数ページ・管理画面つき）', init: 98000, month: 19800, admin: 22000 } }, // houjin：2026/12/3 本人決定・決定事項03（ページの追加は全ページ数−1）
+  plans: { mamoru: { name: 'まもる', init: 98000, month: 5500 }, sodateru: { name: 'そだてる', init: 98000, month: 11000 }, marugoto: { name: 'まるごと', init: 98000, month: 29800 }, // 3段：2026/12/21 本人決定（HP-1221-01）
+    std: { name: 'スタンダード', init: 98000, month: 5500 }, web: { name: 'WEB担当者代行', init: 98000, month: 19800 }, 
+    /* std・web は（旧）前からのご契約のお店の分だけ。新しいお店には使わない */
+    houjin: { name: '法人の型（複数ページ・管理画面つき）', init: 98000, month: 19800, admin: 22000 } }, // houjin：2026/12/3 本人決定・決定事項03（ページの追加は全ページ数−1）
   remake: { name: '作り直し 初期費用（今のホームページを Lift-Off の形で作り直す・公開の設定）', price: 98000 }, // 新規制作と同じ金額。月額はプランのまま。見立て（約1.5時間）は無料。ドメインの移しかえなど手間が増えるときは作る前に金額を伝える（2026/10/23 決定・03）
-  over: 3300, page: 22000, form: 550, // form：お問い合わせフォームの管理（付けるお店だけ・月額。2026/10/9 決定）
+  over: 3300, page: 22000, form: 550, map_month: 11000, // map_month：地図をまかせる（まもる・そだてるに足す。まるごとは込み。1か月だけは 16,500円＝opts.map1） // form：お問い合わせフォームの管理（付けるお店だけ・月額。2026/10/9 決定）
   yoyaku_month: 3300, // ネット予約（予約カレンダー）の月額（付けるお店だけ。2026/10/21 決定・03。12/7 本人決定で 1,100→3,300。松のお店は込み）
-  opts: { logo: ['ロゴ', 33000, 22000], card: ['名刺（デザイン）', 11000, 5500], flyer: ['チラシ（A4片面）', 22000, 16500], menu: ['メニュー表（A4片面）', 22000, 16500], gmap: ['Googleマップの最初の整備（口コミQRカード込み）', 24200, 13200], anim: ['ホームページの動きの演出（1か所）', 16500, 16500], goods: ['商品ページの追加（1ページ・商品5点まで）', 22000, 22000], yoyaku: ['ネット予約（予約カレンダー）の設置', 22000, 22000], netshop: ['ネットショップの手直し（見立て書＋商品5点までの直し）', 33000, 22000], dealer: ['取扱店を増やす資料（A4 2枚＋申し込みの入口）', 33000, 22000] } // goods・yoyaku：ご契約のお店だけ（通常は「—」）。gmap は 2026/10/21 決定（口コミQRカード込み・カードだけは受けない）
+  opts: { map1: ['地図をまかせる（1か月だけ）', 16500, 16500], logo: ['ロゴ', 33000, 22000], card: ['名刺（デザイン）', 11000, 5500], flyer: ['チラシ（A4片面）', 22000, 16500], menu: ['メニュー表（A4片面）', 22000, 16500], gmap: ['Googleマップの最初の整備（口コミQRカード込み）', 24200, 13200], anim: ['ホームページの動きの演出（1か所）', 16500, 16500], goods: ['商品ページの追加（1ページ・商品5点まで）', 22000, 22000], yoyaku: ['ネット予約（予約カレンダー）の設置', 22000, 22000], netshop: ['ネットショップの手直し（見立て書＋商品5点までの直し）', 33000, 22000], dealer: ['取扱店を増やす資料（A4 2枚＋申し込みの入口）', 33000, 22000] } // goods・yoyaku：ご契約のお店だけ（通常は「—」）。gmap は 2026/10/21 決定（口コミQRカード込み・カードだけは受けない）
 };
 var KEY = 'liftoff-invoice-v1', ME = 'liftoff-invoice-me', $ = function(i){ return document.getElementById(i); };
 var rows = [];
@@ -177,7 +181,8 @@ function add(kind){
   else if (kind === 'month') { if (!P) return alert('プランを選んでください'); r.name = P.name + ' 月額'; r.price = P.month; r.when = ym(dt); }
   else if (kind === 'form') { r.name = 'お問い合わせフォームの管理 月額'; r.price = PRICE.form; r.when = ym(dt); }
   else if (kind === 'ymonth') { r.name = 'ネット予約（予約カレンダー） 月額'; r.price = PRICE.yoyaku_month; r.when = ym(dt); }
-  else if (kind === 'over') { r.name = '回数をこえた更新'; r.price = PRICE.over; }
+  else if (kind === 'map') { r.name = '地図をまかせる 月額'; r.price = PRICE.map_month; r.when = ym(dt); }
+  else if (kind === 'over') { r.name = (p === 'mamoru' ? '写真・文の差しかえ' : '回数をこえた更新'); r.price = PRICE.over; }
   else if (kind === 'page') { r.name = 'ページの追加'; r.price = PRICE.page; }
   else if (kind === 'cms') { r.name = '管理画面（お知らせ・実績を自分で足す・直す）'; r.price = PRICE.plans.houjin.admin; }
   else if (kind === 'free') { r.name = ''; r.price = 0; }
@@ -226,7 +231,7 @@ function load(){ try {
   var m = JSON.parse(localStorage.getItem(ME) || 'null'); if (m) { $('reg').value = m.reg || ''; $('bank').value = m.bank || ''; }
   var o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!o) return;
   $('shop').value = o.shop || ''; $('date').value = o.date || ''; $('seq').value = o.seq || 1; $('due').value = o.due || ''; if (o.hand) $('due').setAttribute('data-hand', o.hand);
-  $('plan').value = o.plan || 'std'; $('memo').value = o.memo || ''; rows = o.rows || [];
+  $('plan').value = o.plan || 'mamoru'; $('memo').value = o.memo || ''; rows = o.rows || [];
 } catch (e) {} }
 
 load();
@@ -260,6 +265,7 @@ $('fromEst').addEventListener('click', function(){
   var P = PRICE.plans[e.plan];
   if (P) rows.push(e.remake ? { kind: 'remake', name: PRICE.remake.name, when: jp(dt), qty: 1, price: PRICE.remake.price } : { kind: 'init', name: P.name + ' 初期費用（ホームページ制作・公開の設定）', when: jp(dt), qty: 1, price: P.init });
   var pg = parseInt(e.pages || '0', 10); if (pg > 0) rows.push({ kind: 'page', name: 'ページの追加', when: jp(dt), qty: pg, price: PRICE.page });
+  if (P && e.map && e.plan !== 'marugoto' && e.plan !== 'houjin') rows.push({ kind: 'map', name: '地図をまかせる 月額', when: ym(dt), qty: 1, price: PRICE.map_month });
   if (P && P.admin) rows.push({ kind: 'cms', name: '管理画面（お知らせ・実績を自分で足す・直す）', when: jp(dt), qty: 1, price: P.admin });
   Object.keys(PRICE.opts).forEach(function(k){ var s = e.opts && e.opts[k]; if (s && s.on) rows.push({ kind: k, name: PRICE.opts[k][0], when: jp(dt), qty: 1, price: parseInt(s.v, 10) || 0 }); });
   paint(); autoDue(); draw();

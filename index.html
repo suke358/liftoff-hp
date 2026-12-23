@@ -6,7 +6,7 @@
 <script>
 // 前のトップの名札(/#contact など)で来たら、新しいページへ送る(表は tools/mihon/make_jisha.py の UTSURI)
 (function(){ try {
-  var T = {"dekiru":"dekiru/","can":"dekiru/","houjin":"dekiru/#houjin","houjin-h":"dekiru/#houjin","ryokin":"ryokin/","price":"ryokin/","ptabs":"ryokin/","pview":"ryokin/","ptrack":"ryokin/","pt-std":"ryokin/","pt-web":"ryokin/","sim":"ryokin/","sim-m":"ryokin/","sim-out":"ryokin/","sim-table":"ryokin/","incl":"ryokin/#incl","total":"ryokin/#total","extra":"ryokin/#tsuika","pay":"ryokin/#pay","option":"ryokin/#option","price-std":"ryokin/#price-std","price-web":"ryokin/#price-web","quiz":"ryokin/#quiz","nagare":"nagare/","flow":"nagare/","steps":"nagare/","faq":"nagare/#faq","faq-start":"nagare/#faq","faq-money":"nagare/#faq","faq-more":"nagare/#faq","trust":"nagare/#trust","data":"nagare/#data","promise":"nagare/#promise","person":"nagare/#person","name":"nagare/#name","same":"nagare/#same","soudan":"soudan/","contact":"soudan/","form":"soudan/","formbox":"soudan/","irai":"soudan/#irai","irai-top":"soudan/#irai","irai-box":"soudan/#irai","irai-form":"soudan/#irai","irai-h":"soudan/#irai","work":"samples/","cards":"samples/"};
+  var T = {"dekiru":"dekiru/","can":"dekiru/","houjin":"dekiru/#houjin","houjin-h":"dekiru/#houjin","ryokin":"ryokin/","price":"ryokin/","ptabs":"ryokin/","pview":"ryokin/","ptrack":"ryokin/","pt-std":"ryokin/","pt-web":"ryokin/","sim":"ryokin/","sim-m":"ryokin/","sim-out":"ryokin/","sim-table":"ryokin/","incl":"ryokin/#incl","total":"ryokin/#total","extra":"ryokin/#tsuika","pay":"ryokin/#pay","option":"ryokin/#option","price-std":"ryokin/#price-mamoru","price-web":"ryokin/#price-marugoto","quiz":"ryokin/#quiz","nagare":"nagare/","flow":"nagare/","steps":"nagare/","faq":"nagare/#faq","faq-start":"nagare/#faq","faq-money":"nagare/#faq","faq-more":"nagare/#faq","trust":"nagare/#trust","data":"nagare/#data","promise":"nagare/#promise","person":"nagare/#person","name":"nagare/#name","same":"nagare/#same","soudan":"soudan/","contact":"soudan/","form":"soudan/","formbox":"soudan/","irai":"soudan/#irai","irai-top":"soudan/#irai","irai-box":"soudan/#irai","irai-form":"soudan/#irai","irai-h":"soudan/#irai","work":"samples/","cards":"samples/"};
   function go(){ var h = (location.hash || '').replace(/^#/, ''); if (h && T.hasOwnProperty(h)) location.replace(T[h]); }
   go(); if (window.addEventListener) window.addEventListener('hashchange', go, false);
 } catch (e) {} })();
@@ -110,7 +110,7 @@ body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
   <h1>お店の<wbr>ホームページ、<br>作ったあとも<br>引き<wbr>受けます。</h1>
   <div class="sp-only sp-mihon"><a class="btn btn-shu" href="soudan/">まずは<wbr>相談する<wbr>（無料・お気軽<span class="nw">に）</span></a></div>
   <p class="lead">作って<wbr>終わりに<wbr>せず、<wbr>お休みの<wbr>お知らせや<wbr>メニューの<wbr>変更も、<wbr>LINEや<wbr>電話で<wbr>ひと<wbr>言いただければ<wbr>こちらで<wbr>直します。<wbr>パソコンが<wbr>苦手でも<wbr>大丈夫です。</p>
-  <p class="kingaku"><b>月額 5,500円から</b>　初期費用 98,000円<wbr>（税<span class="nw">込）</span><br>更新は<wbr>月2回まで<wbr>月額に<wbr>込み／契約の<wbr>縛りなし</p>
+  <p class="kingaku"><b>月額 5,500円から</b>　初期費用 98,000円<wbr>（税<span class="nw">込）</span><br>毎月の<wbr>プランは<wbr>3つ／契約の<wbr>縛りなし</p>
   <a class="btn btn-shu pc-only" href="soudan/">まずは<wbr>相談する<wbr>（無料・お気軽<span class="nw">に）</span></a><a class="yaji" href="samples/">見本を見る</a>
  </div>
 </div>
@@ -152,8 +152,8 @@ body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
  <div class="wrap">
   <span class="soe">料金</span><h2 class="h2">料金は、<wbr>すべて<wbr>税込です</h2>
   <div class="ryokin-ichi">
-   <div><dl><div><dt>スタンダード</dt><dd>月 5,500円</dd></div><div><dt>WEB担当者代行</dt><dd>月 19,800円</dd></div><div><dt>初期費用</dt><dd>98,000円</dd></div></dl>
-   <p class="chiisa">料金は<wbr>すべて<wbr>税込／更新は<wbr>月2回まで<wbr>月額に<wbr>込み／契約の<wbr>縛りなし</p></div>
+   <div><dl><div><dt>まもる</dt><dd>月 5,500円</dd></div><div><dt>そだてる</dt><dd>月 11,000円</dd></div><div><dt>まるごと</dt><dd>月 29,800円</dd></div><div><dt>初期費用</dt><dd>98,000円</dd></div></dl>
+   <p class="chiisa">料金は<wbr>すべて<wbr>税込／差しかえ<wbr>（更<span class="nw">新）</span>は、<wbr>そだてるが<wbr>月2回・まる<wbr>ごとが<wbr>月4回まで<wbr>込み／契約の<wbr>縛りなし</p></div>
    <a class="yaji" href="ryokin/">料金を見る</a>
   </div>
  </div>

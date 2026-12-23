@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>料金｜Lift-Off ホームページ制作</title>
-<meta name="description" content="料金はすべて税込。スタンダード 月5,500円・WEB担当者代行 月19,800円、初期費用 98,000円。契約の縛りなし。">
+<meta name="description" content="料金はすべて税込。まもる 月5,500円・そだてる 月11,000円・まるごと 月29,800円、初期費用 98,000円。契約の縛りなし。">
 <meta name="robots" content="noindex">
 <meta property="og:title" content="料金｜Lift-Off ホームページ制作">
-<meta property="og:description" content="料金はすべて税込。スタンダード 月5,500円・WEB担当者代行 月19,800円、初期費用 98,000円。契約の縛りなし。">
+<meta property="og:description" content="料金はすべて税込。まもる 月5,500円・そだてる 月11,000円・まるごと 月29,800円、初期費用 98,000円。契約の縛りなし。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://liftoff-hp.liftoff-358.workers.dev/ryokin/">
 <link rel="canonical" href="https://liftoff-hp.liftoff-358.workers.dev/ryokin/">
@@ -24,8 +24,9 @@
 <link rel="stylesheet" href="../kimari.css">
 <style>
 body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
-.pl{display:flex;justify-content:space-between;border-top:1px solid #18222E}
+.pl{display:flex;flex-wrap:wrap;justify-content:space-between;border-top:1px solid #18222E}
 .pl>li{width:31%;padding-top:28px}
+.pl>#price-houjin{width:100%;margin-top:40px;border-top:1px solid #D8D1C3}
 .pl .na{font-size:12px;letter-spacing:.2em;color:#846A3C}
 .pl h2{font-size:24px;margin:4px 0 6px}
 .pl .muki{font-size:14px;color:#6B7380;margin-bottom:12px}
@@ -76,33 +77,36 @@ body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
  <p class="lead">すべて<wbr>税込です。<wbr>お問い合わせフォームは、<wbr>付ける<wbr>お店だけ<wbr>「フォームの<wbr>管理」<wbr>月550円が<wbr>月額に<wbr>加わります。<wbr>ドメイン<wbr>（ホームページの住<span class="nw">所）</span>の<wbr>代金は、<wbr>お店から<wbr>ドメインの<wbr>会社へ<wbr>直接お支払いいただきます<wbr>（年2,000円前後<span class="nw">〜）</span>。</p></section>
  <div class="quiz" id="quiz"><div class="quiz-tx"><span class="soe">どの<wbr>プランが<wbr>合う？</span><p class="nezu">2つ<wbr>答えると、<wbr>合いそうな<wbr>プランに<wbr>印が<wbr>付きます。<wbr>目安です。<wbr>相談で<wbr>一緒に<wbr>決めます。</p></div>
   <ol class="quiz-q">
-   <li><span class="toi">更新は<wbr>月に<wbr>何回くらい？</span><span class="ch"><label><input type="radio" name="q1" value="2"><span>月2回まで</span></label><label><input type="radio" name="q1" value="4"><span>月3回以上</span></label></span></li>
+   <li><span class="toi">写真や<wbr>文の<wbr>差しかえは<wbr>月に<wbr>何回くらい？</span><span class="ch"><label><input type="radio" name="q1" value="0"><span>ほとんどない</span></label><label><input type="radio" name="q1" value="2"><span>月2回くらい</span></label><label><input type="radio" name="q1" value="4"><span>月3回以上</span></label></span></li>
    <li><span class="toi">Googleマップの<wbr>投稿も<wbr>任せたい？</span><span class="ch"><label><input type="radio" name="q2" value="yes"><span>はい</span></label><label><input type="radio" name="q2" value="no"><span>いいえ</span></label></span></li>
   </ol>
   <p class="quiz-out" id="quiz-out" aria-live="polite"></p></div>
  <ul class="pl">
-  <li id="price-std"><span class="na">お店・<wbr>おすすめ</span><span class="au">合いそう</span><h2>スタンダード</h2><p class="muki">作って、<wbr>ときどき更新する<wbr>基本の<wbr>プラン</p><p class="gaku"><small>月額</small>5,500円</p><p class="sho">初期 98,000円</p>
-   <dl><dt>サイト</dt><dd>スマホで<wbr>見やすい<wbr>縦長の<wbr>1ページ</dd><dt>更新</dt><dd>月2回まで</dd><dt>契約期間</dt><dd>縛りなし</dd></dl></li>
-  <li id="price-web"><span class="na">お店</span><span class="au">合いそう</span><h2>WEB担当者代行</h2><p class="muki">ネットの<wbr>ことは、<wbr>まる<wbr>ごと<wbr>任せたい方に</p><p class="gaku"><small>月額</small>19,800円</p><p class="sho">初期 98,000円</p>
-   <dl><dt>サイト</dt><dd>スタンダードと<wbr>同じ</dd><dt>更新</dt><dd>月4回まで</dd><dt>Googleマップ</dt><dd>お知らせの<wbr>投稿 月4回、<wbr>口コミへの<wbr>返信文の<wbr>下書き</dd><dt>報告</dt><dd>月1回、<wbr>サイトの<wbr>見られ方を<wbr>簡単に<wbr>お知らせ</dd><dt>契約期間</dt><dd>縛りなし</dd></dl></li>
+  <li id="price-mamoru"><span class="na">お店</span><span class="au">合いそう</span><h2>まもる</h2><p class="muki">作った<wbr>サイトを、<wbr>きちんと<wbr>動かし続ける</p><p class="gaku"><small>月額</small>5,500円</p><p class="sho">初期 98,000円</p>
+   <dl><dt>サイト</dt><dd>スマホで<wbr>見やすい<wbr>縦長の<wbr>1ページ<wbr>（お知らせ・<wbr>ブログ、<wbr>仕事の<wbr>例の<wbr>ページ込<span class="nw">み）</span></dd><dt>差しかえ</dt><dd>その<wbr>都度 1回3,300円</dd><dt>検索の<wbr>言葉と<wbr>回数の<wbr>確認</dt><dd>なし</dd><dt>Googleマップ</dt><dd>追加で<wbr>任せられます<wbr>（地図を<wbr>まかせる<wbr> 月11,000<span class="nw">円）</span></dd><dt>契約期間</dt><dd>縛りなし</dd></dl></li>
+  <li id="price-sodateru"><span class="na">お店・<wbr>おすすめ</span><span class="au">合いそう</span><h2>そだてる</h2><p class="muki">ときどき直して、<wbr>見つけて<wbr>もらいやすく</p><p class="gaku"><small>月額</small>11,000円</p><p class="sho">初期 98,000円</p>
+   <dl><dt>サイト</dt><dd>まもると同じ</dd><dt>差しかえ</dt><dd>月2回まで<wbr>込み</dd><dt>検索の<wbr>言葉と<wbr>回数の<wbr>確認</dt><dd>月1回<wbr>（どんな<wbr>言葉で<wbr>何回<wbr>見つけて<wbr>もらえた<span class="nw">か）</span></dd><dt>Googleマップ</dt><dd>追加で<wbr>任せられます<wbr>（地図を<wbr>まかせる<wbr> 月11,000<span class="nw">円）</span></dd><dt>契約期間</dt><dd>縛りなし</dd></dl></li>
+  <li id="price-marugoto"><span class="na">お店</span><span class="au">合いそう</span><h2>まるごと</h2><p class="muki">ネットの<wbr>ことは、<wbr>まる<wbr>ごと<wbr>任せたい方に</p><p class="gaku"><small>月額</small>29,800円</p><p class="sho">初期 98,000円</p>
+   <dl><dt>サイト</dt><dd>まもると同じ</dd><dt>差しかえ</dt><dd>月4回まで<wbr>込み</dd><dt>検索の<wbr>言葉と<wbr>回数の<wbr>確認</dt><dd>月1回</dd><dt>Googleマップ</dt><dd>込み<wbr>（お知らせの<wbr>投稿 月4回、<wbr>口コミへの<wbr>返事の<wbr>下書き、<wbr>数字の<wbr>お知ら<span class="nw">せ）</span></dd><dt>報告</dt><dd>月1回、<wbr>まとめて<wbr>お知らせ</dd><dt>契約期間</dt><dd>縛りなし</dd></dl></li>
   <li id="price-houjin"><span class="na">会社</span><h2>会社の<wbr>ホームページ</h2><p class="muki">ページの<wbr>多い<wbr>会社の<wbr>ホームページ</p><p class="gaku" style="font-size:24px">お問い合わせ</p><p class="sho">料金は<wbr>お問い合わせ<wbr>ください</p>
    <dl><dt>中身</dt><dd>会社案内・事業・実績・採用など</dd><dt>更新</dt><dd>お知らせや<wbr>実績は、<wbr>管理画面から<wbr>社内で<wbr>書き足せます</dd></dl></li>
  </ul>
- <ul class="erabu"><li>長く<wbr>使う<wbr>予定なら<wbr>スタンダード</li><li>Googleマップも<wbr>任せたいなら<wbr>WEB担当者代行</li></ul>
+ <ul class="erabu"><li>直すことが<wbr>少ないなら、<wbr>まもる</li><li>月に<wbr>1〜2回は<wbr>直したい・<wbr>見つけて<wbr>もらえているか<wbr>知りたいなら、<wbr>そだてる</li><li>Googleマップも<wbr>一緒に<wbr>任せたいなら、<wbr>まる<wbr>ごと<wbr>（そだてる<wbr>＋地図を<wbr>まかせるより、<wbr>差しかえと<wbr>報告が<wbr>多くなりま<span class="nw">す）</span></li><li>どの<wbr>プランも、<wbr>検索や<wbr>地図での<wbr>順位・<wbr>お客さまの<wbr>数は<wbr>お約束できません。<wbr>見つけて<wbr>もらいやすく<wbr>する<wbr>手入れを<wbr>します。</li></ul>
 
  <section class="bu" id="incl"><div class="futari">
   <div><span class="soe">初期費用</span><h2 class="h2">初期費用<wbr>（98,000<span class="nw">円）</span>に<br>含まれるもの</h2>
-   <ul class="fukumu"><li>デザイン・文章の<wbr>整え・ページづくり</li><li>スマホ・パソコンの<wbr>両方で<wbr>見やすく</li><li>お問い合わせフォームの<wbr>設置<wbr>（付ける<wbr>お店だけ。<wbr>管理は<wbr>月550<span class="nw">円）</span></li><li>独自ドメインの<wbr>取得と<wbr>設定</li><li>Googleの<wbr>検索に<wbr>登録する<wbr>設定</li><li>お店の<wbr>地図を<wbr>サイトに<wbr>載せる</li></ul>
+   <ul class="fukumu"><li>デザイン・文章の<wbr>整え・ページづくり</li><li>スマホ・パソコンの<wbr>両方で<wbr>見やすく</li><li>お問い合わせフォームの<wbr>設置<wbr>（付ける<wbr>お店だけ。<wbr>管理は<wbr>月550<span class="nw">円）</span></li><li>独自ドメインの<wbr>取得と<wbr>設定</li><li>Googleの<wbr>検索に<wbr>登録する<wbr>設定</li><li>お店の<wbr>地図を<wbr>サイトに<wbr>載せる</li><li>お知らせ・<wbr>ブログと、<wbr>仕事の<wbr>例を<wbr>載せる<wbr>場所</li></ul>
+   <p class="chiisa" style="margin-top:16px">公開した<wbr>あとに<wbr>作りや<wbr>仕様を<wbr>変える<wbr>ときは、<wbr>別に<wbr>お見積もりします。</p>
    <p class="chiisa" style="margin-top:16px">ネット予約<wbr>（RESERVA な<span class="nw">ど）</span>の<wbr>つなぎこみも<wbr>ご相談ください。<wbr>Googleマップの<wbr>お店情報<wbr>（説明文・<wbr>写真・営業時間な<span class="nw">ど）</span>の<wbr>最初の<wbr>整備は<wbr>別料金です<wbr>（下の<wbr>「ロゴ・名刺・チラシなども<wbr>お作りします<span class="nw">」）</span>。</p></div>
   <div id="total"><span class="soe">合計の目安</span><h2 class="h2">お支払いの<wbr>合計の<wbr>目安<br>（税込）</h2><p class="lead">初期費用と、<wbr>公開してからの<wbr>月額を<wbr>足した<wbr>金額です。</p>
    <table class="hyo"><thead><tr><th>プラン</th><th class="kin">1年使うと</th><th class="kin">2年使うと</th></tr></thead>
-   <tbody><tr><td>スタンダード</td><td class="kin">164,000円</td><td class="kin">230,000円</td></tr><tr><td>WEB担当者代行</td><td class="kin">335,600円</td><td class="kin">573,200円</td></tr></tbody></table></div>
+   <tbody><tr><td>まもる</td><td class="kin">164,000円</td><td class="kin">230,000円</td></tr><tr><td>そだてる</td><td class="kin">230,000円</td><td class="kin">362,000円</td></tr><tr><td>まるごと</td><td class="kin">455,600円</td><td class="kin">813,200円</td></tr></tbody></table></div>
  </div></section>
 
  <section class="bu" id="tsuika"><div class="futari">
   <div><span class="soe">追加</span><h2 class="h2">追加で<wbr>お願いする<wbr>場合</h2>
-   <table class="hyo"><tbody><tr><td>回数を<wbr>こえた<wbr>更新</td><td class="kin">1回 3,300円</td></tr><tr><td>ページの追加</td><td class="kin">1ページ 22,000円</td></tr><tr><td>毎月の<wbr>営業日の<wbr>表</td><td class="kin">最初の<wbr>作成 5,500円<br>以後は<wbr>月ごとに<wbr>更新1回<wbr>（3,300<span class="nw">円）</span></td></tr></tbody></table>
-   <p class="chiisa" style="margin-top:16px">更新は、<wbr>1回の<wbr>ご依頼<wbr>（LINEなら1通<span class="nw">分）</span>で<wbr>まとめていただいた<wbr>変更を<wbr>「1回」と<wbr>数えます。<wbr>ページの<wbr>作り直しや<wbr>新しい<wbr>項目の<wbr>追加など<wbr>大きな<wbr>変更は、<wbr>別に<wbr>ご相談させてください。</p></div>
+   <table class="hyo"><tbody><tr><td>差しかえ<wbr>（まもる・回数を<wbr>こえた<span class="nw">分）</span></td><td class="kin">1回 3,300円</td></tr><tr><td>地図を<wbr>まかせる<wbr>（まもる・そだてるに<wbr>足<span class="nw">す）</span></td><td class="kin">月 11,000円<br>1か月だけなら<wbr> 16,500円</td></tr><tr><td>ページの追加</td><td class="kin">1ページ 22,000円</td></tr><tr><td>毎月の<wbr>営業日の<wbr>表</td><td class="kin">最初の<wbr>作成 5,500円<br>以後は<wbr>月ごとに<wbr>更新1回<wbr>（3,300<span class="nw">円）</span></td></tr></tbody></table>
+   <p class="chiisa" style="margin-top:16px">差しかえ<wbr>（更<span class="nw">新）</span>は、<wbr>1回の<wbr>ご依頼<wbr>（LINEなら1通<span class="nw">分）</span>で<wbr>まとめていただいた<wbr>変更を<wbr>「1回」と<wbr>数えます。<wbr>地図を<wbr>まかせるは、<wbr>お知らせの<wbr>投稿・口コミへの<wbr>返事の<wbr>下書き・数字の<wbr>お知らせです<wbr>（まるごとには込<span class="nw">み）</span>。<wbr>ページの<wbr>作り直しや<wbr>新しい<wbr>項目の<wbr>追加など<wbr>大きな<wbr>変更は、<wbr>別に<wbr>ご相談させてください。</p></div>
   <div id="pay"><span class="soe">お支払い</span><h2 class="h2">お支払い方法</h2>
    <table class="hyo"><tbody><tr><td>方法</td><td>お振込み<wbr>（振込手数料は<wbr>お店の<wbr>ご負担で<span class="nw">す）</span></td></tr><tr><td>初期費用</td><td>公開の<wbr>ときに<wbr>ご請求します</td></tr><tr><td>月額</td><td>公開の<wbr>翌月<wbr>分から、<wbr>毎月<wbr>末までに<wbr>お振込みください</td></tr><tr><td>請求書</td><td>インボイス<wbr>（適格請求<span class="nw">書）</span>に<wbr>対応しています</td></tr></tbody></table>
    <p class="chiisa" style="margin-top:16px">紹介料などの<wbr>仕組みは<wbr>ありません。</p></div>
@@ -118,7 +122,7 @@ body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
    <tr><td>Googleマップの<wbr>最初の<wbr>整備<wbr>（口コミQRカード込<span class="nw">み）</span></td><td class="kin">24,200円〜</td><td class="kin">13,200円〜</td></tr>
    <tr><td>ホームページの<wbr>動きの<wbr>演出<wbr>（1か<span class="nw">所）</span></td><td class="kin">—</td><td class="kin">16,500円〜</td></tr>
    <tr><td>商品ページの<wbr>追加<wbr>（1ページ・商品5点ま<span class="nw">で）</span></td><td class="kin">—</td><td class="kin">22,000円〜</td></tr>
-   <tr><td>ネット予約<wbr>（予約カレンダ<span class="nw">ー）</span></td><td class="kin">—</td><td class="kin">初期 22,000円〜<br>＋月 1,100円</td></tr>
+   <tr><td>ネット予約<wbr>（予約カレンダ<span class="nw">ー）</span></td><td class="kin">—</td><td class="kin">初期 22,000円〜<br>＋月 3,300円</td></tr>
    <tr><td>お問い合わせフォームの<wbr>管理<wbr>（ご希望のお<span class="nw">店）</span></td><td class="kin">—</td><td class="kin">月550円</td></tr>
   </tbody></table>
   <ul class="chu" style="margin-top:24px">
@@ -173,19 +177,19 @@ body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
 })();
 </script>
 <script>
-// どのプランが合う？(今のサイトと同じ決め方):更新が月3回以上 か Googleマップの投稿も任せたい → WEB担当者代行/それ以外 → スタンダード。2つそろったら、その列に「合いそう」の印
+// どのプランが合う？(12/23 3段):Googleマップも任せたい か 差しかえが月3回以上 → まるごと/月2回くらい → そだてる/ほとんどない → まもる。2つそろったら、その列に「合いそう」の印
 (function(){
   var q = document.getElementById('quiz'), out = document.getElementById('quiz-out'); if (!q) return;
-  var NAME = { std: 'スタンダード', web: 'WEB担当者代行' };
+  var NAME = { mamoru: 'まもる', sodateru: 'そだてる', marugoto: 'まるごと' };
   function val(n){ var el = q.querySelector('input[name=' + n + ']:checked'); return el ? el.value : null; }
   function mark(k){
-    var ids = ['price-std', 'price-web'], i, li;
+    var ids = ['price-mamoru', 'price-sodateru', 'price-marugoto'], i, li;
     for (i = 0; i < ids.length; i++) { li = document.getElementById(ids[i]); if (li) li.className = (k && ids[i] === 'price-' + k) ? 'au-on' : ''; }
   }
   q.addEventListener('change', function(){
     var a = val('q1'), b = val('q2'), n = (a ? 1 : 0) + (b ? 1 : 0);
     if (n < 2) { out.textContent = 'あと' + (2 - n) + 'つ'; mark(null); return; }
-    var k = (a === '4' || b === 'yes') ? 'web' : 'std';
+    var k = (a === '4' || b === 'yes') ? 'marugoto' : (a === '2' ? 'sodateru' : 'mamoru');
     mark(k);
     out.innerHTML = '<b>目安</b>' + NAME[k] + 'が合いそうです。相談で一緒に決めます。';
   });
