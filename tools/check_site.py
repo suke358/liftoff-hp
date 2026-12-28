@@ -34,6 +34,8 @@
   15. 地図の埋め込み（2026/11/22）：Googleマップの iframe が 1 ページに 2 つ以上あれば ❌（本人「Googleマップ 2回でてくる ×」。1 か所だけ）
   14. 仮の文・仮の絵（2026/11/21 ⑥-1）：「〇〇の写真が入ります」だけの短い文・ページの中の <svg> にその文・img が指す .svg がその仮の絵 → ❌（本物の文「お店で撮った写真が入ります。」は数えない）。
      最初の画面（hero）に写真が無い（poster plain）なら ⚠️。前の道具の見本の設定で作ったページが「写真がない」と採点された（11/21）のを二度と出さない
+  21. 3ページの型（make_site の "layout":"a1trace3"。2026/12/28 SD-1226-60）：トップの <body> に data-pages があれば、--all を付けなくても、そこに書いた
+     全部のページ（index・menu・access）を調べる（push_small.sh・preview_push.sh からも3ページとも見る）。data-pages の無いサイトは今までどおりトップだけ
   16. 配置の型（make_site の "layout":"a1trace"。ページに data-layout="a1trace" があるときだけ。2026/11/24）：
      ①釣り合い＝隣り合う写真（data-pair の組）の幅の比が 1：2 を超える／全幅の写真の下の正方形（data-under-wide）が幅 390 で 50％ 未満 → ⚠️
      ②重なり＝縦書きの文（.vt）が 1 列 12 字を超える（ブラウザなしでも）／縦書きが写真の主役の帯（真ん中 60％）に重なる（ブラウザで測る）→ ⚠️
@@ -385,11 +387,19 @@ def check_jisha(root, pages):
     if msg: add(JISHA_WEEK1(), '自社の見本', '／'.join(msg))
     else: add('✅', '自社の見本', f'samples_list.json の見本 {n}：トップの数・見本帳のリンク・画像（パソコンとスマホ）がそろっています')
 
+def listed_pages(root):
+    """トップの <body data-pages="index.html,menu.html,access.html">（3ページの型 a1trace3 が書く）のページの並び。無ければ []（今までのサイトは今までどおり）"""
+    try: src = open(os.path.join(root, 'index.html'), encoding='utf-8', errors='ignore').read()
+    except Exception: return []
+    m = re.search(r'<body[^>]*\sdata-pages="([^"]+)"', src)
+    return [f for f in m.group(1).split(',') if re.match(r'^[\w-]+\.html$', f) and os.path.exists(os.path.join(root, f))] if m else []
+
 def run_static(root):
     pages = sorted(glob.glob(os.path.join(root, '**', '*.html'), recursive=True))
     pages = [p for p in pages if '/tools/' not in p and '/.git/' not in p and '/node_modules/' not in p and '/_tpl/' not in p]  # _tpl＝法人の型の 2b 用ひな形（印入り）は見ない（2026/11/13）
     top = os.path.join(root, 'index.html')
-    if '--all' not in sys.argv: pages = [p for p in pages if p == top]
+    lp = listed_pages(root)  # 3ページの型（a1trace3。2026/12/28 SD-1226-60）：トップに data-pages があれば、--all が無くても書いてある全部のページを見る
+    if '--all' not in sys.argv: pages = [os.path.join(root, f) for f in lp] if lp else [p for p in pages if p == top]
     if '--jisha' in sys.argv: pages = [os.path.join(root, p + 'index.html') for p in jisha_pages()]
     if not os.path.exists(top): add('❌', 'ファイル', 'index.html がありません'); return []
     add('✅', 'ファイル', f'調べたページ：{len(pages)} ページ（{", ".join(os.path.relpath(p, root) for p in pages[:8])}{" ほか" if len(pages)>8 else ""}）')
@@ -784,6 +794,7 @@ def run_browser(root):
     if '--jisha' in sys.argv: subs = [p + 'index.html' for p in jisha_pages() if p]  # 自社の 5 ページも（2026/12/7）
     elif '--all' in sys.argv:
         subs = sorted(f for f in os.listdir(root) if f.endswith('.html') and f not in ('index.html', '404.html', 'index.old.html'))
+    elif listed_pages(root): subs = [f for f in listed_pages(root) if f != 'index.html']  # 3ページの型（a1trace3）は --all が無くても全部のページ（2026/12/28 SD-1226-60）
     bad = []; a1_bad = {}; thin = {}; paren = {}; cut = {}; cards = {}
     with sync_playwright() as pw:
         b = pw.chromium.launch()

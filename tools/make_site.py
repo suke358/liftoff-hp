@@ -52,6 +52,8 @@ colore で作った「最初から入れる UI/UX の標準」（決定事項）
               "a1trace"（2026/11/24）… 配置の型（A1 の写真の配置をなぞる形。想永 _8・_9 から）。これだけは別の道具 tools/trace_a1.py がページ全体を作る（部品・layouts.py の CSS は使わない）。
               つまみは "knobs_seed"（tools/kuji.py のくじ。同じ種なら同じ答え）と "knobs"（1 つずつ上書き）、大きな 1 語は "a1_words"、写真の切る範囲は "crops"（書かない役は真ん中 70％）。
               写真は設定にある写真（hero・menus・parts.belt・bands・sec_photos …の順）から 12 の役に当てて images/a1/ に切り出す（crop_roles）。決まりは tools/templates/配置の型.md・見本は templates/site_sample_a1trace.json
+              "a1trace3"（2026/12/28 SD-1226-60）… 写真が主役の3ページ（トップ・メニュー・アクセス）の型。別の道具 tools/salon3.py が3ページと style.css を作る。
+              「今日、何分ありますか。」の仕掛け（"jikan"・false で外す）・写真の色そろえ（"iro"）つき。書き方は salon3.py の頭・見本は templates/site_sample_a1trace3.json
   "menu_cols" … メニューのカードを2列にする（2026/11/7）。2 と書くと、パソコン幅でも2列（スマホは1列）。4つのとき4列になって写真が小さくなるお店用。書かなければ今までと同じ（数で決まる）
   "analytics_token" … Cloudflare Web Analytics のトークン（2026/10/22）。書くと数える一文が入る。独自ドメインを Cloudflare につないだお店は自動で数えるので空でよい
 確認用の帯（2026/11/14・部品 V）：どのサイトにも </body> の前に templates/preview_band.html を入れる。住所が preview- で始まるとき（preview_push.sh の確認用URL）だけ、
@@ -142,7 +144,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 DEFAULT_DOMAIN = 'liftoff-358.workers.dev'  # 公開先の住所の後ろ（Lift-Off 自社）。.okiba があればそちら
 
-VERSION_FILES = ['tools/make_site.py', 'tools/parts_extra.py', 'tools/layouts.py', 'tools/trace_a1.py', 'tools/kuji.py', 'tools/wbr.py', 'tools/sawaru.py', 'tools/sawaru_files', 'tools/templates']  # 出来上がりの見た目を決めるファイル（道具の版はこれで決まる）
+VERSION_FILES = ['tools/make_site.py', 'tools/parts_extra.py', 'tools/layouts.py', 'tools/trace_a1.py', 'tools/kuji.py', 'tools/wbr.py', 'tools/sawaru.py', 'tools/sawaru_files', 'tools/templates', 'tools/salon3.py']  # 出来上がりの見た目を決めるファイル（道具の版はこれで決まる）
 
 def tool_version():
     """道具の版（2026/11/21 順0）：VERSION_FILES を最後に直した commit の7けた。未 commit の直しがあれば + を付ける。git が使えなければ「不明」"""
@@ -2765,6 +2767,7 @@ def main():
             sys.exit(f'⚠️ 止めました（何も書きかえていません）：{p_old} は道具の版「{old or "記録なし（2026/11/21 より前の道具）"}」で作ったページで、今の道具は「{TOOL_VERSION}」です。\n'
                      '   道具が変わっているので、作り直すと見た目が変わるかもしれません。作り直すなら --uwagaki を付けて動かし、できた index.html を前の index.old.html と見比べてください（diff index.old.html index.html）')
     os.makedirs(outdir, exist_ok=True)
+    if c.get('layout') == 'a1trace3': import salon3; return salon3.main(conf, outdir, c, sys.modules[__name__])  # 写真が主役の3ページの型（2026/12/28 SD-1226-60）。ほかの型は通らない
     # 写真（2026/11/21 ⑥-1）：仮の絵（「写真が入ります」の .svg）はもう作らない
     P = parts_conf(c)
     # 連絡の入口（2026/11/21 ⑥-2）：電話・LINE・フォーム・インスタのDM・ネット予約のどれも無ければ ⚠️ で止まる（前は「準備中」の欄を出していた。お客さんがそこで止まる・作りかけに見えるのでやめた）
