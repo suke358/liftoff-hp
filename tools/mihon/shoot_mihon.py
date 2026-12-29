@@ -27,6 +27,7 @@ if bad: sys.exit('samples_list.json に無い名前です:%s(先に json に1つ
 nai = [n for n in names if not os.path.exists(os.path.join(ROOT, 'samples', n, 'index.html'))]
 if nai: sys.exit('見本のページがありません:%s' % '・'.join('samples/%s/index.html' % n for n in nai))
 os.makedirs(DST, exist_ok=True)
+OOKII = ('cafe', 'izakaya', 'reform', 'hair')  # トップで大きく見せる見本。元の大きさ(-l.jpg)でも残す
 PORT = 8765
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--bind', '127.0.0.1'], cwd=ROOT,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -40,7 +41,10 @@ try:
             pg = ctx.new_page()
             for n in names:
                 pg.goto('http://127.0.0.1:%d/samples/%s/index.html' % (PORT, n), wait_until='networkidle'); pg.wait_for_timeout(1500)
-                im = Image.open(io.BytesIO(pg.screenshot())).convert('RGB').resize(size, Image.LANCZOS)
+                pg.add_style_tag(content='a.mihon{display:none !important}')  # 見本帳にもどる札は写さない(2026/12/29)
+                full = Image.open(io.BytesIO(pg.screenshot())).convert('RGB')
+                if n in OOKII: full.save(os.path.join(DST, '%s-%s-l.jpg' % (n, kind)), quality=78, optimize=True, progressive=True)  # トップの大きい見本(2026/12/29)
+                im = full.resize(size, Image.LANCZOS)
                 im.save(os.path.join(DST, '%s-%s.jpg' % (n, kind)), quality=74, optimize=True, progressive=True)
                 print(kind, n, flush=True)
             ctx.close()

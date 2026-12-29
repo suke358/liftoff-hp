@@ -28,8 +28,9 @@ try:
         b = p.chromium.launch()
         pg = b.new_page(viewport={'width': 1200, 'height': 630}, device_scale_factor=2, reduced_motion='reduce')
         pg.goto('http://127.0.0.1:%d/%s' % (PORT, OUT), wait_until='networkidle'); pg.wait_for_timeout(1500)
-        # 最初の画面の上の余白を詰めて、見出しと見本の組が 630 の高さに入るようにする(ページそのものは変えない)
-        pg.add_style_tag(content='.hero{padding:120px 0 0 !important;min-height:630px;box-sizing:border-box}.hero .gnav,.hero .menu{display:none !important}.hero .kingaku,.hero .btn,.hero .yaji,.kumi-cap{display:none !important}')
+        # 見出しと、赤ペンの書きこみが入った見本が 630 の高さに入るようにする(ページそのものは変えない)
+        pg.add_style_tag(content='.gnav,.menu,.hitokoto,.rei,.joutai,.h-tx .btn,.h-tx .lead{display:none !important}.hd-in{height:96px !important}.logo img{height:64px !important}'
+                         '.hero{padding:6px 0 0 !important}.h-tx{padding-top:56px !important}.h-tx h1{font-size:45px !important}.mise-ph{height:190px !important}.nedan{font-size:18px !important}.nedan b{font-size:23px !important}')
         pg.wait_for_timeout(500)
         png = pg.screenshot()
         b.close()

@@ -1,0 +1,144 @@
+/* Lift-Off 自社サイト v9 の見た目の決まり(2026/12/7 本人「これで作り替えていこう」)
+   元:成果物/2026-12-07/HP制作/自社HPの作り直し_トップ/03_サイトの地図と見た目の決まり と 見本画面/kimari.css
+   色は3つ+添え。字は明朝500とゴシック400。太字なし。大きさは4段。古いスマホ対策:clamp の前に予備・flex の gap なし・aspect-ratio なし */
+:root{
+  --sumi:#18222E;   /* 墨紺:字・暗い面 */
+  --kinari:#F4F0E8; /* 生成り:明るい面 */
+  --shiro:#FFFFFF;  /* 白:見本を置く台 */
+  --nezu:#6B7380;   /* 鼠:添えの字 */
+  --sen:#D8D1C3;    /* 線 */
+  --shinchu:#A88A55;/* 真鍮:印だけ(面積 5% まで) */
+  --shinchu-ji:#846A3C;/* 真鍮の字(明るい面で読めるよう少し濃く。check_site の薄い字 2.9→4.4・12/7) */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:"Noto Sans JP",sans-serif;font-weight:400;font-size:16px;line-height:2;letter-spacing:.04em;color:#18222E;color:var(--sumi);background:#F4F0E8;background:var(--kinari);word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
+img{max-width:100%;height:auto;display:block}
+a{color:inherit}
+ul,ol{list-style:none}
+b,strong{font-weight:500}
+h1,h2,h3,.mincho{font-family:"Shippori Mincho",serif;font-weight:500;letter-spacing:.08em;line-height:1.55}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+.skip{position:absolute;left:-9999px;top:0}
+.skip:focus{left:8px;top:8px;z-index:99;background:var(--shiro);padding:8px 12px}
+
+/* 見出しの形:小さな添え(真鍮の線+字)→ 明朝の見出し → 鼠色の文。左ぞろえ */
+.soe{display:block;font-size:12px;letter-spacing:.24em;color:#846A3C;color:var(--shinchu-ji);margin-bottom:18px;line-height:1.6}
+.soe:before{content:"";display:inline-block;width:28px;height:1px;background:var(--shinchu);vertical-align:middle;margin-right:12px}
+.h2{font-size:34px;font-size:clamp(24px,2.9vw,34px);margin-bottom:20px}
+.h3{font-size:21px;margin-bottom:8px}
+.lead{color:var(--nezu);max-width:32em}
+.ura .lead{color:#C9CED6}
+.nezu{color:var(--nezu)}
+.chiisa{font-size:12px;line-height:1.9;color:var(--nezu)}
+
+/* ボタン:主は1画面に1つだけ。角はほぼ四角、高さ 56px。2つ目からは下線つきの字 */
+.btn{display:inline-block;text-decoration:none;font-weight:500;font-size:15px;letter-spacing:.12em;padding:17px 36px;border-radius:2px;min-height:56px;line-height:22px;border:0;font-family:inherit;cursor:pointer;text-align:center}
+.btn-shu{background:var(--sumi);color:var(--kinari)}
+.ura .btn-shu{background:var(--kinari);color:var(--sumi)}
+.yaji{display:inline-block;text-decoration:none;font-size:15px;letter-spacing:.1em;padding:12px 0;border-bottom:1px solid currentColor;line-height:1.4;min-height:44px}
+.yaji:after{content:" →"}
+.bun a{text-decoration:underline;text-underline-offset:3px}
+
+/* 帯 */
+.obi{padding:156px 0}
+.obi.usu{background:var(--shiro)}
+.ura{background:var(--sumi);color:var(--kinari)}
+.sen-ue{border-top:1px solid var(--sen)}
+
+/* 上の帯(パソコン)とメニュー(スマホ) */
+.hd{position:absolute;left:0;right:0;top:0;z-index:20;color:var(--kinari)}
+.hd.aka{position:relative;background:var(--kinari);color:var(--sumi);border-bottom:1px solid var(--sen)}
+.hd-in{display:flex;align-items:center;justify-content:space-between;height:80px}
+.logo{display:block}
+.logo img{height:44px;width:auto}
+.gnav a{display:inline-block;font-size:13px;letter-spacing:.16em;text-decoration:none;margin-left:32px;padding:12px 0;line-height:20px}
+.gnav a.ima{border-bottom:1px solid currentColor;padding-bottom:11px}
+.gnav a.soudan{border:1px solid currentColor;padding:9px 18px;margin-left:36px}
+.menu{display:none;font-family:inherit;font-size:13px;letter-spacing:.16em;background:none;border:0;color:inherit;padding:12px 0 12px 16px;min-height:44px;cursor:pointer}
+.spnav{display:none}
+.spnav.on{display:block;position:absolute;left:0;right:0;top:64px;z-index:30;background:var(--sumi);color:var(--kinari);padding:8px 22px 28px}
+.spnav a{display:block;text-decoration:none;font-size:15px;letter-spacing:.12em;padding:14px 0;border-bottom:1px solid rgba(244,240,232,.16)}
+
+/* ページの頭(明るい面) */
+.atama{padding:96px 0 56px}
+.atama h1{font-size:48px;font-size:clamp(29px,3.6vw,48px);margin-bottom:20px}
+
+/* 見本の組み方:パソコンの枠を奥・左、スマホの枠を手前・右下に重ねる。どのページの見本もこれ1つ */
+.kumi{position:relative;display:block;padding:0 9% 9% 0}
+.kumi .pc{display:block;background:#0E151D;border-radius:6px;padding:3.2% 1.4% 1.4%;box-shadow:0 18px 40px rgba(14,21,29,.22)}
+.kumi .pc img{border-radius:1px}
+.kumi .sp{position:absolute;right:0;bottom:0;width:24%;background:#0E151D;border-radius:14%/7%;padding:1.6%;box-shadow:0 14px 30px rgba(14,21,29,.35)}
+.kumi .sp img{border-radius:12%/6%}
+.kumi-cap{display:block;font-size:12px;letter-spacing:.1em;color:var(--nezu);margin-top:14px;line-height:1.8}
+.ura .kumi-cap{color:#8E96A2}
+.ura .soe{color:#A88A55}
+
+/* 見本の並び(見本帳・トップ) */
+.mihon{display:flex;flex-wrap:wrap;margin:0 -20px}
+.mihon li{width:33.333%;padding:0 20px 64px}
+.mihon a{display:block;text-decoration:none}
+.mihon .gyo{display:block;font-size:12px;letter-spacing:.12em;color:var(--nezu);margin-top:18px;line-height:1.8}
+.mihon .mei{display:block;font-family:"Shippori Mincho",serif;font-size:18px;letter-spacing:.08em;line-height:1.6;margin-top:4px}
+.mihon .mei:after{content:" →";font-family:"Noto Sans JP",sans-serif;font-size:13px;color:var(--nezu)}
+.mihon li.kakusu{display:none}
+
+/* 1px の線で区切る一覧 */
+.ichiran>li{border-top:1px solid var(--sen);padding:24px 0 22px}
+.ichiran>li:last-child{border-bottom:1px solid var(--sen)}
+.ichiran .no{display:block;font-size:12px;letter-spacing:.2em;color:var(--shinchu-ji);line-height:1.6}
+.ichiran h2,.ichiran h3{font-size:21px;margin:2px 0 6px}
+.ichiran p{color:var(--nezu);font-size:15px;line-height:1.95}
+
+/* 表(料金など) */
+.hyo{width:100%;border-collapse:collapse;font-size:15px;line-height:1.8}
+.hyo th,.hyo td{border-bottom:1px solid var(--sen);padding:14px 12px 14px 0;text-align:left;vertical-align:top;font-weight:400}
+.hyo thead th{font-size:12px;letter-spacing:.12em;color:var(--nezu);border-bottom:1px solid var(--sumi)}
+.hyo td.kin{white-space:nowrap;text-align:right;padding-right:0}
+.hyo th.kin{text-align:right;padding-right:0}
+
+/* よくある質問(押すと開く) */
+.qa details{border-bottom:1px solid var(--sen)}
+.qa summary{list-style:none;cursor:pointer;display:block;position:relative;padding:18px 40px 18px 0;font-size:16px;min-height:44px}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary:after{content:"＋";position:absolute;right:4px;top:18px;color:var(--nezu)}
+.qa details[open] summary:after{content:"－"}
+.qa .kotae{color:var(--nezu);font-size:15px;padding:0 0 22px;max-width:40em}
+
+/* ご相談の帯(どのページの終わりにも) */
+.soudan-obi{padding:120px 0}
+.soudan-obi .h2{margin-bottom:16px}
+.soudan-obi .lead{margin-bottom:36px}
+.soudan-obi .yaji{margin-left:32px;color:var(--kinari)}
+
+/* 下の帯 */
+.ft{background:#111922;color:#C9CED6;padding:72px 0 40px;font-size:14px;line-height:2}
+.ft .logo img{height:40px;margin-bottom:20px}
+.ft-in{display:flex;justify-content:space-between;flex-wrap:wrap}
+.ft-l{width:46%}.ft-r{width:46%}
+.ft a{text-decoration:none}
+.ft-nav a{display:inline-block;margin:0 24px 4px 0;padding:10px 0;min-height:44px;line-height:24px}
+.ft .tel{font-family:"Shippori Mincho",serif;font-size:24px;letter-spacing:.06em;color:var(--kinari)}
+.ft .irai{display:inline-block;border-bottom:1px solid currentColor;margin-top:20px;padding:10px 0 4px;color:var(--kinari)}
+.ft .shita{border-top:1px solid rgba(244,240,232,.14);margin-top:40px;padding-top:20px;font-size:12px}
+.ft .shita a{display:inline-block;margin-left:16px;padding:10px 0}
+
+.sp-only{display:none}
+@media (max-width:767px){
+  body{font-size:15px}
+  .wrap{padding:0 22px}
+  .gnav{display:none}.menu{display:inline-block}
+  .hd-in{height:64px}.logo img{height:38px}
+  .obi{padding:96px 0}
+  .atama{padding:56px 0 40px}
+  .atama h1{font-size:29px}
+  .h2{font-size:24px}
+  .h3{font-size:19px}
+  .mihon{margin:0}.mihon li{width:100%;padding:0 0 48px}
+  .soudan-obi{padding:96px 0}
+  .soudan-obi .btn{display:block}
+  .soudan-obi .yaji{margin:16px 0 0}
+  .ft-l,.ft-r{width:100%}.ft-r{margin-top:28px}
+  .ft .shita a{margin:0 16px 0 0}
+  .sp-only{display:block}.pc-only{display:none!important}
+}
