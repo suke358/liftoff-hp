@@ -151,7 +151,7 @@ var FORMSPREE_ID = "xrpeekdb";
   }
   function showMeet(){ var h = form.querySelector('input[name=how]:checked'); meet.hidden = !h || h.value !== '会って話したい'; }
   function kawatta(){ showMeet(); if (mita && !miru()) note.textContent = ''; }
-  form.addEventListener('change', kawatta);
+  form.addEventListener('change', kawatta); form.addEventListener('input', kawatta);  // 打っている間に直ったら、印もすぐ消す
   // 古い住所 ?about=batsu で来た人にだけ、「伐採・草刈りの相談」を出して印を付けておく
   if (/[?&]about=batsu/.test(location.search || '')) { var w = document.getElementById('batsu'); w.hidden = false; w.getElementsByTagName('input')[0].checked = true; }
   showMeet();
@@ -172,7 +172,7 @@ var FORMSPREE_ID = "xrpeekdb";
   form.addEventListener('submit', function(e){
     e.preventDefault(); mita = true;
     var aki = miru();
-    if (aki) { note.textContent = 'まだ空いている所があります。赤い印の所を見てください。'; var f = aki.getElementsByTagName('input')[0]; try { aki.scrollIntoView({block: 'center'}); f.focus({preventScroll: true}); } catch (err) { f.focus(); } return; }
+    if (aki) { note.textContent = 'もう一度見てほしい所があります。赤い印の所を直してください。'; var f = aki.getElementsByTagName('input')[0]; try { aki.scrollIntoView({block: 'center'}); f.focus({preventScroll: true}); } catch (err) { f.focus(); } return; }
     note.textContent = ''; btn.disabled = true; btn.textContent = '送信中…';
     var xhr = new XMLHttpRequest();
     xhr.open('POST', 'https://formspree.io/f/' + FORMSPREE_ID, true);

@@ -63,11 +63,11 @@ body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
 .ryokin-end{padding-bottom:104px}.ko{width:24%;white-space:nowrap}
 .yoko-kin thead th{white-space:nowrap}
 @media (max-width:767px){
- .shoki{flex-wrap:wrap;padding:18px 0;margin-bottom:36px}.shoki .k b{font-size:26px}.shoki .k small{font-size:14px}.shoki .tasu-m{font-size:24px;margin:14px 14px 0}.shoki p.s{flex:none;width:100%;margin:12px 0 0}
+ .shoki{flex-wrap:wrap;padding:18px 0;margin-bottom:36px}.shoki .k b{font-size:26px}.shoki .k small{font-size:15px}.shoki .tasu-m{font-size:24px;margin:14px 14px 0}.shoki p.s{flex:none;width:100%;margin:12px 0 0}
  .quiz{padding:20px 16px 12px;margin:0 0 32px}.quiz li{display:block;margin-bottom:8px}.quiz .ch{display:block}.quiz .ch label{margin:6px 5px 4px 0}.quiz .ch input+span{padding:11px 10px;font-size:15px}
  .kurabe,.kurabe tbody,.kurabe thead,.kurabe tr{display:block}
  .kurabe tr{display:flex;flex-wrap:wrap;border-bottom:1px solid #C9D2D8}
- .kurabe thead td{display:none}
+ .kurabe thead td{display:none}.kurabe thead{position:-webkit-sticky;position:sticky;top:0;z-index:3;background:#FFFFFF}
  .kurabe thead tr{border-bottom:2px solid #14202B}
  .kurabe thead th,.kurabe tbody td{width:33.333%;border:0;padding:10px 6px;font-size:15px;line-height:1.55}
  .kurabe tbody th{width:100%;border:0;padding:12px 0 0;font-size:15px}
@@ -161,16 +161,16 @@ body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
 })();
 </script>
 <script>
-// どれが合う？:いちばん安く足りる組み合わせを出す(高い方へ寄せない・2026/12/29 段6で直した)。表の列に印
+// どれが合う？:足りる組み合わせを出し、もっと安い組み方があればそれも書く(高い方へ寄せない・2026/12/29 段6で直した)。表の列に印
 (function(){
   var q = document.getElementById('quiz'), out = document.getElementById('quiz-out'), hyo = document.getElementById('kurabe'); if (!q || !hyo) return;
   var KOTAE = { // 差しかえの回数 + 地図 → [列, 文]
-    '0no': [0, '<b>まもる 月5,500円</b>で足ります。直すときだけ、1回3,300円です。'],
-    '0yes': [0, '<b>まもる ＋ 地図をまかせる</b>で足ります。あわせて月16,500円です。'],
-    '2no': [1, '<b>そだてる 月11,000円</b>で足ります。'],
-    '2yes': [1, '<b>そだてる ＋ 地図をまかせる</b>で足ります。あわせて月22,000円です。'],
+    '0no': [0, '<b>まもる 月5,500円</b>で足ります。直すときだけ、1回3,300円です。1年の合計は164,000円（最初の分も足して・差しかえは別）。'],
+    '0yes': [0, '<b>まもる ＋ 地図をまかせる</b>で足ります。あわせて月16,500円です。1年の合計は296,000円（最初の分も足して・差しかえは別）。'],
+    '2no': [1, '<b>そだてる 月11,000円</b>で足ります。1年の合計は230,000円（最初の分も足して）。'],
+    '2yes': [1, '<b>そだてる ＋ 地図をまかせる</b>で足ります。あわせて月22,000円です。1年の合計は362,000円（最初の分も足して）。'],
     '4no': [1, '<b>そだてる 月11,000円</b>に、3回目から1回3,300円を足す形が合いそうです。'],
-    '4yes': [2, '<b>まるごと 月29,800円</b>が合いそうです。差しかえ月4回・地図・月1回の報告まで入っています。']
+    '4yes': [2, '<b>まるごと 月29,800円</b>が合いそうです。差しかえ月4回・地図・月1回の報告まで入って、1年の合計は455,600円（最初の分も足して）。報告がいらず月3回までなら、そだてる ＋ 地図をまかせる ＋ 1回分で、月25,300円の方が安くなります。']
   };
   function val(n){ var el = q.querySelector('input[name=' + n + ']:checked'); return el ? el.value : null; }
   function mark(k){ var rows = hyo.rows, i, j, c; for (i = 0; i < rows.length; i++) { c = rows[i].cells; for (j = 1; j < 4; j++) if (c[j]) c[j].className = j === k + 1 ? 'au' : ''; } }

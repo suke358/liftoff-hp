@@ -34,7 +34,7 @@ TOP_CSS = '''
 .mise-ph{position:relative;height:236px;overflow:hidden;background:#2A1C12}
 .mise-ph img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;-webkit-transition:opacity .5s;transition:opacity .5s}
 .mise-ph img.ato{opacity:0}.mise-ph.kae img.ato{opacity:1}
-.mise-ph:after{content:"";position:absolute;left:0;top:0;width:70%;height:100%;background:linear-gradient(90deg,rgba(20,12,6,.62),rgba(20,12,6,0))}
+.mise-ph:after{content:"";position:absolute;left:0;top:0;width:100%;height:100%;background:linear-gradient(90deg,rgba(20,12,6,.8) 0%,rgba(20,12,6,.72) 42%,rgba(20,12,6,0) 78%)}
 .mise-ph p{position:absolute;left:20px;bottom:18px;z-index:2;color:#FFFFFF;font-size:28px;font-weight:500;line-height:1.5}
 .mise-osh{position:relative;background:#FFFFFF;padding:17px 20px;border-bottom:1px solid #E5D9C8;line-height:28px;min-height:62px}
 .mise-osh b{color:#8E4420;font-size:15px;margin-right:14px}
@@ -84,6 +84,7 @@ TOP_CSS = '''
 /* 作る人 */
 .hito{position:relative;overflow:hidden}
 .hito-ph{height:600px;height:clamp(480px,48vw,760px);background:#101A26 url("%TSUKUE%") 50% 40%/cover no-repeat;position:relative}
+.hito-ph p{position:absolute;right:16px;top:12px;z-index:2;font-size:15px;line-height:1.5;color:#FFFFFF;background:#101A26;padding:2px 10px}
 .hito-ph:after{content:"";position:absolute;left:0;right:0;bottom:0;height:30%;background:linear-gradient(180deg,rgba(16,26,38,0) 0%,rgba(16,26,38,.66) 58%,#101A26 100%)}
 .hito-in{position:relative;z-index:2;margin-top:-26px;padding-bottom:112px;display:flex;justify-content:space-between;align-items:flex-start}
 .hito-l{width:50%}.hito-r{width:42%;padding-top:18px}
@@ -126,7 +127,7 @@ TOP_CSS = '''
  .mise-waku{margin:0 -8px}.mise-ue{padding:3px 12px}.mise-hd{padding:7px 14px;font-size:16px}
  .mise-ph{height:118px}.mise-ph p{left:14px;bottom:10px;font-size:19px}
  .mise-osh{padding:11px 14px;min-height:50px;font-size:16px}.mise-osh b{margin-right:14px}
- .mise-me{padding:10px 8px 12px}.mise-me li{margin:0 5px;font-size:14px}.mise-me img{height:58px;margin-bottom:4px}.mise-me b{font-size:16px}
+ .mise-me{padding:10px 8px 12px}.mise-me li{margin:0 4px;font-size:15px;letter-spacing:-.02em}.mise-me img{height:58px;margin-bottom:4px}.mise-me b{font-size:16px}
  .memo{font-size:18px;padding:2px 9px}#memo-0{left:auto;right:-62px;top:37px}#memo-0:before{left:20px;top:-12px;width:2px;height:11px}#memo-1{left:-2px;top:-66px}#memo-1:before{display:none}#memo-2{right:10px;top:10px}
  .maru svg{left:-8px;width:calc(100% + 16px);top:-6px;height:calc(100% + 12px)}
  .hero .sp-only.btn{margin-top:14px}
@@ -182,7 +183,7 @@ TOP_BODY = '''<main id="main">
 </div></section>
 
 <section class="hito ura" id="hito">
- <div class="hito-ph" role="img" aria-label="机の上のパソコンとスマホに、居酒屋の見本のホームページが開いている"></div>
+ <div class="hito-ph" role="img" aria-label="机の上のパソコンとスマホに、喫茶店の見本のホームページが開いている"><p>写真はイメージです</p></div>
  <div class="wrap hito-in">
   <div class="hito-l"><h2 class="h2">工場で25年働いて、<br>この仕事を始めました。</h2>
    <p>新しい人に仕事を教え、日報や点検の記録を手で書いてきました。だから、むずかしい言葉は使いません。出す前には、必ず確かめます。</p>
@@ -339,14 +340,14 @@ def make_samples(m):
     body = '''<main id="main" class="wrap">
  <section class="atama"><p class="toi aka">うちみたいな店の見本、ある？</p><h1>業種から選べます。</h1>
  <p class="lead">押すと、その見本が開きます。スマホでもパソコンでも触れます。どれも架空のお店で、色・文字・写真はお店に合わせて変えられます。</p></section>
- <div class="shibori" id="shibori">%s<p class="kensu"><span id="kensu" aria-live="polite">業種の見本 %d件</span><span id="kensu-2">（この下に、雰囲気や色の見本も%d件）</span></p></div>
+ <div class="shibori" id="shibori">%s<p class="kensu"><span id="kensu" aria-live="polite">業種の見本 %d件</span><span id="kensu-2">（この下の雰囲気や色の見本と合わせて32種と、会社の見本が1つ）</span></p></div>
  <ul class="mihon" id="mihon-list">%s</ul>
  <section class="betsu"><h2 class="h2">雰囲気の見本</h2><p class="lead">やわらかい・上品・元気など、雰囲気のちがいを見比べられます。</p><ul class="mihon">%s</ul></section>
  <section class="betsu"><h2 class="h2">動きや、商品ページの見本</h2><p class="lead">動きのある部品や、ネットで売るページを入れた見本です。</p><ul class="mihon chiisai">%s</ul></section>
  <section class="betsu"><h2 class="h2">色の見本</h2><p class="lead">同じ架空の造園屋さんを、6つの色で見比べられます。</p><ul class="mihon chiisai iro">%s</ul></section>
  <section class="logo-meishi"><a class="yaji" href="{RR}samples/logo/index.html">ロゴの見本（6つ）</a><a class="yaji" href="{RR}samples/card/index.html">名刺の見本（2つ）</a></section>
 </main>
-''' % (fuda, 1 + len(m.GYOSHU), len(m.FUNIKI) + len(m.KINOU) + len(m.IRO), main, funiki, kinou, iro)
+''' % (fuda, 1 + len(m.GYOSHU), main, funiki, kinou, iro)
     m.page('samples', '見本｜Lift-Off', '喫茶店・居酒屋・美容室・工務店など、業種ごとのホームページの見本です。どれも架空のお店です。',
            SAMPLES_CSS, body, obi='これの、ここだけ変えたい', js=SAMPLES_JS)
 
@@ -456,11 +457,11 @@ RYOKIN_CSS = '''
 .ryokin-end{padding-bottom:104px}.ko{width:24%;white-space:nowrap}
 .yoko-kin thead th{white-space:nowrap}
 @media (max-width:767px){
- .shoki{flex-wrap:wrap;padding:18px 0;margin-bottom:36px}.shoki .k b{font-size:26px}.shoki .k small{font-size:14px}.shoki .tasu-m{font-size:24px;margin:14px 14px 0}.shoki p.s{flex:none;width:100%;margin:12px 0 0}
+ .shoki{flex-wrap:wrap;padding:18px 0;margin-bottom:36px}.shoki .k b{font-size:26px}.shoki .k small{font-size:15px}.shoki .tasu-m{font-size:24px;margin:14px 14px 0}.shoki p.s{flex:none;width:100%;margin:12px 0 0}
  .quiz{padding:20px 16px 12px;margin:0 0 32px}.quiz li{display:block;margin-bottom:8px}.quiz .ch{display:block}.quiz .ch label{margin:6px 5px 4px 0}.quiz .ch input+span{padding:11px 10px;font-size:15px}
  .kurabe,.kurabe tbody,.kurabe thead,.kurabe tr{display:block}
  .kurabe tr{display:flex;flex-wrap:wrap;border-bottom:1px solid #C9D2D8}
- .kurabe thead td{display:none}
+ .kurabe thead td{display:none}.kurabe thead{position:-webkit-sticky;position:sticky;top:0;z-index:3;background:#FFFFFF}
  .kurabe thead tr{border-bottom:2px solid #14202B}
  .kurabe thead th,.kurabe tbody td{width:33.333%;border:0;padding:10px 6px;font-size:15px;line-height:1.55}
  .kurabe tbody th{width:100%;border:0;padding:12px 0 0;font-size:15px}
@@ -474,16 +475,16 @@ RYOKIN_CSS = '''
 }
 '''
 RYOKIN_JS = '''<script>
-// どれが合う？:いちばん安く足りる組み合わせを出す(高い方へ寄せない・2026/12/29 段6で直した)。表の列に印
+// どれが合う？:足りる組み合わせを出し、もっと安い組み方があればそれも書く(高い方へ寄せない・2026/12/29 段6で直した)。表の列に印
 (function(){
   var q = document.getElementById('quiz'), out = document.getElementById('quiz-out'), hyo = document.getElementById('kurabe'); if (!q || !hyo) return;
   var KOTAE = { // 差しかえの回数 + 地図 → [列, 文]
-    '0no': [0, '<b>まもる 月{¥mamoru_getsu}</b>で足ります。直すときだけ、1回{¥koushin_tsuika}です。'],
-    '0yes': [0, '<b>まもる ＋ 地図をまかせる</b>で足ります。あわせて月{¥_mamoru_map}です。'],
-    '2no': [1, '<b>そだてる 月{¥sodateru_getsu}</b>で足ります。'],
-    '2yes': [1, '<b>そだてる ＋ 地図をまかせる</b>で足ります。あわせて月{¥_sodateru_map}です。'],
+    '0no': [0, '<b>まもる 月{¥mamoru_getsu}</b>で足ります。直すときだけ、1回{¥koushin_tsuika}です。1年の合計は{¥mamoru_1nen}（最初の分も足して・差しかえは別）。'],
+    '0yes': [0, '<b>まもる ＋ 地図をまかせる</b>で足ります。あわせて月{¥_mamoru_map}です。1年の合計は{¥_mamoru_map_1nen}（最初の分も足して・差しかえは別）。'],
+    '2no': [1, '<b>そだてる 月{¥sodateru_getsu}</b>で足ります。1年の合計は{¥sodateru_1nen}（最初の分も足して）。'],
+    '2yes': [1, '<b>そだてる ＋ 地図をまかせる</b>で足ります。あわせて月{¥_sodateru_map}です。1年の合計は{¥_sodateru_map_1nen}（最初の分も足して）。'],
     '4no': [1, '<b>そだてる 月{¥sodateru_getsu}</b>に、3回目から1回{¥koushin_tsuika}を足す形が合いそうです。'],
-    '4yes': [2, '<b>まるごと 月{¥marugoto_getsu}</b>が合いそうです。差しかえ月4回・地図・月1回の報告まで入っています。']
+    '4yes': [2, '<b>まるごと 月{¥marugoto_getsu}</b>が合いそうです。差しかえ月4回・地図・月1回の報告まで入って、1年の合計は{¥marugoto_1nen}（最初の分も足して）。報告がいらず月3回までなら、そだてる ＋ 地図をまかせる ＋ 1回分で、月{¥_sodateru_map_3kai}の方が安くなります。']
   };
   function val(n){ var el = q.querySelector('input[name=' + n + ']:checked'); return el ? el.value : null; }
   function mark(k){ var rows = hyo.rows, i, j, c; for (i = 0; i < rows.length; i++) { c = rows[i].cells; for (j = 1; j < 4; j++) if (c[j]) c[j].className = j === k + 1 ? 'au' : ''; } }
@@ -720,7 +721,7 @@ var FORMSPREE_ID = "xrpeekdb";
   }
   function showMeet(){ var h = form.querySelector('input[name=how]:checked'); meet.hidden = !h || h.value !== '会って話したい'; }
   function kawatta(){ showMeet(); if (mita && !miru()) note.textContent = ''; }
-  form.addEventListener('change', kawatta);
+  form.addEventListener('change', kawatta); form.addEventListener('input', kawatta);  // 打っている間に直ったら、印もすぐ消す
   // 古い住所 ?about=batsu で来た人にだけ、「伐採・草刈りの相談」を出して印を付けておく
   if (/[?&]about=batsu/.test(location.search || '')) { var w = document.getElementById('batsu'); w.hidden = false; w.getElementsByTagName('input')[0].checked = true; }
   showMeet();
@@ -741,7 +742,7 @@ var FORMSPREE_ID = "xrpeekdb";
   form.addEventListener('submit', function(e){
     e.preventDefault(); mita = true;
     var aki = miru();
-    if (aki) { note.textContent = 'まだ空いている所があります。赤い印の所を見てください。'; var f = aki.getElementsByTagName('input')[0]; try { aki.scrollIntoView({block: 'center'}); f.focus({preventScroll: true}); } catch (err) { f.focus(); } return; }
+    if (aki) { note.textContent = 'もう一度見てほしい所があります。赤い印の所を直してください。'; var f = aki.getElementsByTagName('input')[0]; try { aki.scrollIntoView({block: 'center'}); f.focus({preventScroll: true}); } catch (err) { f.focus(); } return; }
     note.textContent = ''; btn.disabled = true; btn.textContent = '送信中…';
     var xhr = new XMLHttpRequest();
     xhr.open('POST', 'https://formspree.io/f/' + FORMSPREE_ID, true);

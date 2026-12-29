@@ -65,6 +65,8 @@ for _k in ('mamoru', 'sodateru', 'marugoto'):  # 3段(2026/12/23 HP-1221-01・�
     RYOKIN[_k + '_1nen'] = RYOKIN['shoki'] + RYOKIN[_k + '_getsu'] * 12
     RYOKIN[_k + '_2nen'] = RYOKIN['shoki'] + RYOKIN[_k + '_getsu'] * 24
     RYOKIN['_%s_map' % _k] = RYOKIN[_k + '_getsu'] + RYOKIN['map_getsu']
+    RYOKIN['_%s_map_1nen' % _k] = RYOKIN['shoki'] + RYOKIN['_%s_map' % _k] * 12
+    RYOKIN['_%s_map_3kai' % _k] = RYOKIN['_%s_map' % _k] + RYOKIN['koushin_tsuika']
 
 
 def yen(s):

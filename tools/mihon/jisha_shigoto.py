@@ -113,7 +113,7 @@ CSS = '''
 .ok-r form,.ok-r .sumi-ta{background:#FFFFFF;color:#14202B;padding:32px 34px}
 .ok-r .row{border:0;margin-bottom:20px}
 .ok-r div.row>label,.ok-r legend{display:block;font-size:16px;margin-bottom:6px}
-.ok-r small{font-size:14px;color:#4A5863;margin-left:10px}.ok-r small.hissu{color:#C8102E}
+.ok-r small{font-size:15px;color:#4A5863;margin-left:10px}.ok-r small.hissu{color:#14202B;font-weight:500}
 .ok-r input[type=text],.ok-r textarea{width:100%;font-family:inherit;font-size:16px;line-height:1.8;color:#14202B;background:#FFFFFF;border:1px solid #6A7985;border-radius:0;padding:10px 12px;min-height:48px}
 .ok-r textarea{height:112px;display:block}
 .ok-r .chiisa{color:#4A5863!important;margin-top:10px}
@@ -345,7 +345,7 @@ JS = r'''<script>
     ev.preventDefault();
     var ren = v('renraku');
     if (!v('name') || !ren) { note.textContent = 'お名前と、電話番号かメールアドレスを入れてください。'; (v('name') ? f.elements.renraku : f.elements.name).focus(); return; }
-    if (ren.indexOf('@') < 0 && ren.replace(/[^0-9０-９]/g, '').length < 10) { note.textContent = '電話番号かメールアドレスを、もう一度見てください。'; f.elements.renraku.focus(); return; }
+    if (ren.indexOf('@') < 0 ? ren.replace(/[^0-9０-９]/g, '').length < 10 : !/[^@ ]@[^@ ]+[.][^@. ]/.test(ren)) { note.textContent = '電話番号かメールアドレスを、もう一度見てください。'; f.elements.renraku.focus(); return; }
     note.textContent = '';
     var c = f.querySelectorAll('input[name=shigoto]:checked'), s = [], i;
     for (i = 0; i < c.length; i++) s.push(c[i].value);
