@@ -33,8 +33,8 @@ HOUJIN = 'https://houjin-cms-test.liftoff-358.workers.dev/'
 DEMO = 'https://yoyaku-demo.liftoff-358.workers.dev/'
 SITE = 'https://liftoff-hp.liftoff-358.workers.dev/'
 # LINE のカード(7番):本番のトップだけに ?v=番号 を付ける。カードを変えたら番号を次に・画像の名前も変える(マニュアル 17)
-CARD_V = 9
-OG_IMG = 'og-20261229.jpg' if HONBAN else 'og-20261114.jpg'  # 2026/12/29 の作り直しで新しい画像に(shoot_jisha_og.py)。--out は前の画像のまま
+CARD_V = 10
+OG_IMG = 'og-20261231.jpg' if HONBAN else 'og-20261114.jpg'  # 2026/12/29 の作り直しで新しい画像に(shoot_jisha_og.py)。--out は前の画像のまま
 CF_ANALYTICS = """<!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b06c475a618149c5a4266a7eeb4775e7"}'></script><!-- End Cloudflare Web Analytics -->"""
 
 PAGES = [  # (キー, 住所, メニューの名前)

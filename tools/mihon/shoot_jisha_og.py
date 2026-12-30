@@ -28,9 +28,8 @@ try:
         b = p.chromium.launch()
         pg = b.new_page(viewport={'width': 1200, 'height': 630}, device_scale_factor=2, reduced_motion='reduce')
         pg.goto('http://127.0.0.1:%d/%s' % (PORT, OUT), wait_until='networkidle'); pg.wait_for_timeout(1500)
-        # 見出しと、赤ペンの書きこみが入った見本が 630 の高さに入るようにする(ページそのものは変えない)
-        pg.add_style_tag(content='.gnav,.menu,.hitokoto,.rei,.joutai,.h-tx .btn,.h-tx .lead{display:none !important}.hd-in{height:96px !important}.logo img{height:64px !important}'
-                         '.hero{padding:6px 0 0 !important}.h-tx{padding-top:56px !important}.h-tx h1{font-size:45px !important}.mise-ph{height:190px !important}.nedan{font-size:18px !important}.nedan b{font-size:23px !important}')
+        # 見出しと料金と机の写真が 630 の高さに入るようにする(ページそのものは変えない)
+        pg.add_style_tag(content='.gnav,.menu,.h-r .lead,.h-r .btn,.h-ph p{display:none !important}.hd-in{height:92px !important}.logo img{height:64px !important}.hero{padding:0 !important}.h-ue{padding-bottom:22px !important;align-items:flex-end !important}.h-ue h1{font-size:54px !important}.h-r{padding:0 0 10px !important}.nedan{margin:0 !important;font-size:18px !important}.nedan b{font-size:26px !important}.h-ph{height:380px !important}.h-ph img{object-position:50% 58% !important}')
         pg.wait_for_timeout(500)
         png = pg.screenshot()
         b.close()
