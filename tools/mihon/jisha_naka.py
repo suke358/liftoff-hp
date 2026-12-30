@@ -8,17 +8,23 @@ import html
 
 # ───────── 1. トップ ─────────
 TOP_CSS = '''
-.hero{padding:26px 0 72px;overflow:hidden}
-.hero .wrap{display:flex;align-items:center;justify-content:space-between}
-.h-tx{width:43%;padding-bottom:44px}
-.h-tx h1{font-size:46px;font-size:clamp(30px,3.72vw,48px);line-height:1.42;margin-bottom:24px;white-space:nowrap}
-.h-tx .lead{margin-bottom:26px;font-size:18px}
-.nedan{border-top:2px solid #14202B;padding-top:16px;margin-bottom:30px;font-size:17px}
-.nedan b{font-size:23px}
-.h-ga{width:53%}
-@media (min-width:1024px){.mise-waku{margin-right:-40px}}
-@media (min-width:1200px){.mise-waku{margin-right:calc((1120px - 100vw)/2)}}
-@media (min-width:2000px){.mise-waku{margin-right:-440px}}
+/* 最初の画面(12/30 HP-1230-01 作り直し2:地は白・大きな見出し・横いっぱいの写真) */
+.hero{padding:30px 0 0}
+.h-ue{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:30px}
+.h-ue h1{font-size:60px;font-size:clamp(40px,4.7vw,66px);font-weight:500;line-height:1.32;letter-spacing:.01em;white-space:nowrap}
+.h-r{flex:none;width:350px;margin-left:40px;padding-top:10px}
+.h-r .lead{font-size:16px;line-height:1.85;margin-bottom:12px}
+.nedan{margin-bottom:14px;font-size:15px}
+.nedan b{font-size:21px}
+.h-ph{position:relative;height:480px;height:clamp(300px,37.5vw,720px);overflow:hidden;background:#EDF1F3}
+.h-ph img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 64%}
+.h-ph p{position:absolute;right:0;top:0;background:#FFFFFF;font-size:14px;line-height:1.5;padding:4px 14px;color:#4A5863}
+/* 押すと直る見本(写真のすぐ下の段) */
+.tm-obi{padding:64px 0 24px}
+.tm-in{display:flex;justify-content:space-between;align-items:flex-start}
+.tm-l{width:36%;padding-top:4px}.tm-r{width:60%}
+.tm-l .rei{font-size:19px;margin-bottom:18px}
+@media (min-width:1024px){.tm-l .hitokoto{-webkit-box-orient:vertical;-webkit-flex-direction:column;flex-direction:column;-webkit-box-align:start;align-items:flex-start}.tm-l .hitokoto button{margin:0 0 12px;min-width:200px;text-align:left}}
 .rei{font-weight:500;line-height:1.6;margin-bottom:10px}
 .rei small{font-size:15px;font-weight:400;color:#4A5863;display:inline-block}
 .hitokoto{display:flex;flex-wrap:wrap;margin-bottom:6px}
@@ -83,7 +89,8 @@ TOP_CSS = '''
 .mihon-obi{padding:88px 0 108px}
 /* 作る人 */
 .hito{position:relative;overflow:hidden}
-.hito-ph{height:600px;height:clamp(480px,48vw,760px);background:#101A26 url("%TSUKUE%") 50% 40%/cover no-repeat;position:relative}
+.hito-ph{height:600px;height:clamp(480px,48vw,760px);background:#101A26;position:relative;overflow:hidden}
+.hito-ph img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 46%}
 .hito-ph p{position:absolute;right:16px;top:12px;z-index:2;font-size:15px;line-height:1.5;color:#FFFFFF;background:#101A26;padding:2px 10px}
 .hito-ph:after{content:"";position:absolute;left:0;right:0;bottom:0;height:30%;background:linear-gradient(180deg,rgba(16,26,38,0) 0%,rgba(16,26,38,.66) 58%,#101A26 100%)}
 .hito-in{position:relative;z-index:2;margin-top:-26px;padding-bottom:112px;display:flex;justify-content:space-between;align-items:flex-start}
@@ -112,15 +119,17 @@ TOP_CSS = '''
 .hoka-e{display:block;height:0;padding-top:56%;position:relative;overflow:hidden;margin-bottom:20px;background:#EDF1F3;border:1px solid #C9D2D8}
 .hoka-e img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
 .hoka .h3{margin-bottom:6px}
-@media (max-width:1023px){.hero .wrap{display:block}.h-tx,.h-ga{width:auto}.h-tx{padding:0 0 28px}}
+@media (max-width:1199px){.h-ue h1{font-size:42px;font-size:clamp(36px,4.3vw,52px)}.h-r{width:310px}}
+@media (max-width:1023px){.h-ue,.tm-in{display:block}.h-r{width:auto;margin:20px 0 0;padding:0}.h-r .lead{max-width:600px}.tm-l,.tm-r{width:auto}.h-ue h1{font-size:46px;font-size:clamp(34px,5.6vw,46px)}}
 @media (max-width:767px){
- .hero{padding:4px 0 56px}
- .hero .wrap,.ato-in,.mk-ue,.hito-in,.r-ue,.r3,.hoka{display:block}
- .h-tx,.h-ga,.ato-l,.ato-r,.hito-l,.hito-r,.hoka>div{width:auto}
- .h-tx{padding:0}.h-tx .lead{font-size:16px}.h-tx h1{font-size:30px;margin-bottom:10px}
- .h-tx .lead{line-height:1.7;margin-bottom:10px}
- .nedan{padding-top:8px;margin-bottom:12px;font-size:15px}.nedan b{font-size:17px}
- .h-tx .btn{display:none}
+ .hero{padding:4px 0 0}
+ .ato-in,.mk-ue,.hito-in,.r-ue,.r3,.hoka{display:block}
+ .ato-l,.ato-r,.hito-l,.hito-r,.hoka>div{width:auto}
+ .h-ue{padding-bottom:22px}.h-ue h1{font-size:31px;line-height:1.42;white-space:normal}
+ .h-r{margin-top:12px}.h-r .lead{line-height:1.7;margin-bottom:10px}
+ .nedan{margin-bottom:12px;font-size:15px}.nedan b{font-size:18px}
+ .h-ph{height:auto}.h-ph img{height:auto}.h-ph p{font-size:13px;padding:2px 10px}
+ .tm-obi{padding:40px 0 8px}.tm-l .rei{font-size:16px;margin-bottom:10px}
  .rei{font-size:16px;margin-bottom:8px}
  .hitokoto{flex-wrap:nowrap;margin:0 -8px 2px}.hitokoto button{flex:auto;font-size:15px;padding:8px 2px;min-height:44px;margin:0 6px 8px 0}.hitokoto button:last-child{margin-right:0}
  .nagare4 .aka{font-size:21px}
@@ -130,7 +139,6 @@ TOP_CSS = '''
  .mise-me{padding:10px 8px 12px}.mise-me li{margin:0 4px;font-size:15px;letter-spacing:-.02em}.mise-me img{height:58px;margin-bottom:4px}.mise-me b{font-size:16px}
  .memo{font-size:18px;padding:2px 9px}#memo-0{left:auto;right:-62px;top:37px}#memo-0:before{left:20px;top:-12px;width:2px;height:11px}#memo-1{left:-2px;top:-66px}#memo-1:before{display:none}#memo-2{right:10px;top:10px}
  .maru svg{left:-8px;width:calc(100% + 16px);top:-6px;height:calc(100% + 12px)}
- .hero .sp-only.btn{margin-top:14px}
  .ato-r{margin-top:30px}
  .mk-ue .yaji{margin-top:8px}.mk-pc{width:100%}.mk{margin:14px 0 0}.mk-sp{position:relative;right:auto;bottom:auto;width:46%;margin:-22% 0 0 auto;border-width:4px;border-radius:14px}
  .mk-sita{display:block;width:49%;padding:0;margin-top:-56vw;min-height:56vw}.mk-sita .yaji{margin:8px 0 0}.mihon-obi{padding-bottom:72px}
@@ -138,29 +146,36 @@ TOP_CSS = '''
  .r-ue{margin-bottom:22px}.r3{margin:0}.r3 li{margin:0 0 34px;padding-top:16px}.r3 .aka{font-size:23px;margin-bottom:8px}.r3 .gk{font-size:36px}
  .hoka>div+div{margin-top:34px}
 }
-@media (max-width:359px){#memo-0{right:-14px}.h-tx h1{font-size:28px}.hitokoto button{font-size:14px}.mise-hd span{display:none}.mise-me li{font-size:13px}}
+@media (max-width:359px){#memo-0{right:-14px}.h-ue h1{font-size:27px}.hitokoto button{font-size:14px}.mise-hd span{display:none}.mise-me li{font-size:13px}}
 '''
 MARU = '<svg viewBox="0 0 200 50" preserveAspectRatio="none" aria-hidden="true"><path d="M30 6C70 -1 172 1 192 16C210 34 150 48 88 48C34 48 0 40 4 24C8 10 48 2 112 4"/></svg>'
 TOP_BODY = '''<main id="main">
-<section class="hero"><div class="wrap">
- <div class="h-tx">
-  <h1>お店のホームページ、<br>作ったあとも<br>引き受けます。</h1>
-  <p class="lead">防府市でホームページを作っています。お休みも、値段も、写真も、LINEや電話でひと言もらえれば、こちらで直します。</p>
-  <p class="nedan"><span class="nw">最初に{¥shoki}、</span><span class="nw"><b>毎月{¥mamoru_getsu}から</b>（税込）</span></p>
-  <a class="btn btn-shu" href="{R}samples/">見本を見る</a>
+<section class="hero">
+ <div class="wrap h-ue">
+  <h1>お店のホームページ、<br>作ったあとも<br class="sp-only">引き受けます。</h1>
+  <div class="h-r">
+   <p class="lead">防府市でホームページを作っています。お休みも、値段も、写真も、LINEや電話でひと言もらえれば、こちらで直します。</p>
+   <p class="nedan"><span class="nw">最初に{¥shoki}、</span><span class="nw"><b>毎月{¥mamoru_getsu}から</b>（税込）</span></p>
+   <a class="btn btn-shu" href="{R}samples/">見本を見る</a>
+  </div>
  </div>
- <div class="h-ga" id="tamesu">
-  <p class="rei">お店からの連絡の例です。押すと、下が変わります。<small>（どこにも送りません）</small></p>
-  <div class="hitokoto"><button type="button" data-k="0">12日は休み</button><button type="button" data-k="1">ランチ900円に</button><button type="button" data-k="2">写真をかえて</button></div>
+ <div class="h-ph"><img src="{RR}img/top/tsukue-20261230-1280.jpg" srcset="{RR}img/top/tsukue-20261230-800.jpg 800w, {RR}img/top/tsukue-20261230-1280.jpg 1280w, {RR}img/top/tsukue-20261229.jpg 1920w" sizes="100vw" alt="机の上のパソコンとスマホに、喫茶店の見本のホームページが開いている" width="1920" height="1131" fetchpriority="high"><p>写真はイメージです</p></div>
+</section>
+
+<section class="tm-obi"><div class="wrap tm-in" id="tamesu">
+ <div class="tm-l">
+   <p class="rei">お店からの連絡の例です。押すと、下が変わります。<small>（どこにも送りません）</small></p>
+   <div class="hitokoto"><button type="button" data-k="0">12日は休み</button><button type="button" data-k="1">ランチ900円に</button><button type="button" data-k="2">写真をかえて</button></div>
+ </div>
+ <div class="tm-r">
   <div class="mise-waku" id="mise">
    <div class="mise-ue"><span>架空のお店の見本</span><span id="mise-st" aria-hidden="true"></span></div>
    <div class="mise-hd">喫茶 こもれび<span>メニュー　お店のこと　地図</span></div>
-   <div class="mise-ph" id="m-ph"><img src="{RR}img/top/mise-mado.jpg" alt="喫茶店の窓ぎわの席" width="1200" height="520"><img class="ato" src="{RR}img/top/mise-akari.jpg" alt="" width="1200" height="520"><p>朝のコーヒーから、<br>昼のひと休みまで。</p><span class="memo aka" id="memo-2" aria-hidden="true">写真をかえて</span></div>
+   <div class="mise-ph" id="m-ph"><img src="{RR}img/top/mise-mado.jpg" alt="喫茶店の窓ぎわの席" width="1200" height="520" loading="lazy"><img class="ato" src="{RR}img/top/mise-akari.jpg" alt="" width="1200" height="520" loading="lazy"><p>朝のコーヒーから、<br>昼のひと休みまで。</p><span class="memo aka" id="memo-2" aria-hidden="true">写真をかえて</span></div>
    <div class="mise-osh"><b>お知らせ</b><span class="maru kaki" id="m-osh">''' + MARU + '''<span class="ji">焼き菓子がならびました</span><span class="memo aka on-memo" id="memo-0" aria-hidden="true">12日は休み</span></span></div>
-   <ul class="mise-me"><li><img src="{RR}img/top/menu-morning.jpg" alt="" width="400" height="280">モーニング<br><b>550円</b></li><li><img src="{RR}img/top/menu-lunch.jpg" alt="" width="400" height="280">日替わりランチ<br><b class="maru" id="m-ran">''' + MARU + '''<span class="ji">850円</span><span class="memo aka" id="memo-1" aria-hidden="true">900円に</span></b></li><li><img src="{RR}img/top/menu-cake.jpg" alt="" width="400" height="280">ケーキ<br><b>400円</b></li></ul>
+   <ul class="mise-me"><li><img src="{RR}img/top/menu-morning.jpg" alt="" width="400" height="280" loading="lazy">モーニング<br><b>550円</b></li><li><img src="{RR}img/top/menu-lunch.jpg" alt="" width="400" height="280" loading="lazy">日替わりランチ<br><b class="maru" id="m-ran">''' + MARU + '''<span class="ji">850円</span><span class="memo aka" id="memo-1" aria-hidden="true">900円に</span></b></li><li><img src="{RR}img/top/menu-cake.jpg" alt="" width="400" height="280" loading="lazy">ケーキ<br><b>400円</b></li></ul>
   </div>
   <div class="joutai"><p id="joutai" role="status">赤い字が、お店からのひと言です。</p><button type="button" id="modosu" hidden>もとに戻す</button></div>
-  <a class="btn btn-shu sp-only" href="{R}samples/">見本を見る</a>
  </div>
 </div></section>
 
@@ -183,7 +198,7 @@ TOP_BODY = '''<main id="main">
 </div></section>
 
 <section class="hito ura" id="hito">
- <div class="hito-ph" role="img" aria-label="机の上のパソコンとスマホに、喫茶店の見本のホームページが開いている"><p>写真はイメージです</p></div>
+ <div class="hito-ph"><img src="{RR}img/top/techo-20261230.jpg" alt="机の上のノートとペン、横にパソコン" width="1600" height="1067" loading="lazy"><p>写真はイメージです</p></div>
  <div class="wrap hito-in">
   <div class="hito-l"><h2 class="h2">工場で25年働いて、<br>この仕事を始めました。</h2>
    <p>新しい人に仕事を教え、日報や点検の記録を手で書いてきました。だから、むずかしい言葉は使いません。出す前には、必ず確かめます。</p>
@@ -272,7 +287,7 @@ TOP_JS = '''<script>
 def make_top(m):
     import json
     rr = m.UP
-    m.USED_IMG.update(['top/mise-mado.jpg', 'top/mise-akari.jpg', 'top/menu-morning.jpg', 'top/menu-lunch.jpg', 'top/menu-cake.jpg', 'top/tsukue-20261229.jpg', 'top/logo-meishi.jpg', 'houjin-pc.jpg', 'houjin-sp.jpg'])
+    m.USED_IMG.update(['top/mise-mado.jpg', 'top/mise-akari.jpg', 'top/menu-morning.jpg', 'top/menu-lunch.jpg', 'top/menu-cake.jpg', 'top/tsukue-20261229.jpg', 'top/tsukue-20261230-800.jpg', 'top/tsukue-20261230-1280.jpg', 'top/techo-20261230.jpg', 'top/logo-meishi.jpg', 'houjin-pc.jpg', 'houjin-sp.jpg'])
     d, fuda = [], ''
     for i, (n, f, t, x) in enumerate(MK + [('', '会社', '会社のホームページ', '事業・実績・採用まで。お知らせと実績は、社内で書き足せる。')]):
         pc, sp = ('mihon/%s-pc-l.jpg' % n, 'mihon/%s-sp-l.jpg' % n) if n else ('houjin-pc.jpg', 'houjin-sp.jpg')
@@ -280,7 +295,7 @@ def make_top(m):
         d.append([rr + 'img/' + pc, rr + 'img/' + sp, t, x, rr + 'samples/%s/index.html' % n if n else m.HOUJIN])
         fuda += '<button type="button" class="fuda%s" aria-pressed="%s">%s</button>' % (' on' if i == 0 else '', 'true' if i == 0 else 'false', f)
     m.page('top', 'お店のホームページ制作と更新｜Lift-Off（山口県防府市）', '山口県防府市で、お店のホームページを作り、作ったあとの更新まで引き受けます。お休みも値段も写真も、LINEや電話でひと言。最初に{¥shoki}、月{¥mamoru_getsu}から（税込）。',
-           TOP_CSS.replace('%TSUKUE%', rr + 'img/top/tsukue-20261229.jpg'), TOP_BODY.replace('%N_SAMPLES%', str(len(m.SL))).replace('%FUDA%', fuda), r='', obi='うちの店だと、どうなる？',
+           TOP_CSS, TOP_BODY.replace('%N_SAMPLES%', str(len(m.SL))).replace('%FUDA%', fuda), r='', obi='うちの店だと、どうなる？',
            js=TOP_JS.replace('%MK%', json.dumps(d, ensure_ascii=False)))
 
 

@@ -195,12 +195,13 @@ def footer(key, r):
     <p><a class="tel" href="%s">%s</a><br>受付　平日 10:00〜16:00<br><a href="mailto:%s">%s</a></p>%s
    </div>
   </div>
-  <p class="shita">© Lift-Off　山口県防府市<a href="%sprivacy/">プライバシーポリシー</a></p>
+  <p class="shita">© Lift-Off　山口県防府市<a href="%sprivacy/">プライバシーポリシー</a>%s</p>
  </div>
 </footer>
 """ % ('<span class="logo">%s</span>' % logo if kaisha else '<a class="logo" href="%s">%s</a>' % (r or './', logo),
        '仕事改善のお手伝い' if kaisha else 'お店のホームページ制作と更新', nav, TELH, TEL, MAIL, MAIL,
-       '' if kaisha else '\n    <a class="irai" href="%ssoudan/#irai">ご契約中のお店：修正のご依頼</a>' % r, r + UP)
+       '' if kaisha else '\n    <a class="irai" href="%ssoudan/#irai">ご契約中のお店：修正のご依頼</a>' % r, r + UP,
+       '' if kaisha else '<a href="%sshigoto/">会社の仕事改善のお手伝い</a>' % r)  # 12/30 HP-1230-01:会社向けのページへの入口を下の欄に1行(秘書の仮決め)
     if not kaisha:
         s += """<script>
 (function(){
@@ -244,13 +245,13 @@ def houjin_card(r):
 
 # ───────── 7ページの中身(文・形・動き)は jisha_naka.py と jisha_shigoto.py ─────────
 def make_shigoto():
-    # 会社向けの1ページ(2026/12/29 HP-1229-02・03)。お店向けのメニュー・料金は出さず、ほかのページからもつながない
+    # 会社向けの1ページ(2026/12/29 HP-1229-02・03)。お店向けのメニュー・料金は出さない。ほかのページからは下の欄の1行だけでつなぐ(12/30 HP-1230-01)
     import jisha_shigoto as g
     USED_IMG.update(g.IMGS)
     page('shigoto', g.TITLE, g.DESC, g.CSS, g.BODY.replace('%TELH%', TELH).replace('%TEL%', TEL), obi='', js=g.JS)
 
 
-KENSA_HI = '2026年12月29日'  # トップの「確かめたこと」の日付。ページを直して検査(リンク・幅・写真・電話)を全部やり直したら、この日付も直す
+KENSA_HI = '2026年12月30日'  # トップの「確かめたこと」の日付。ページを直して検査(リンク・幅・写真・電話)を全部やり直したら、この日付も直す
 
 
 def kazoeru():
