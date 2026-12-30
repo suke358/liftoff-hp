@@ -44,8 +44,9 @@ body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
 /* 最初の画面(12/30 HP-1230-01 作り直し2:地は白・大きな見出し・横いっぱいの写真) */
 .hero{padding:30px 0 0}
 .h-ue{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:30px}
-.h-ue h1{font-size:60px;font-size:clamp(40px,4.7vw,66px);font-weight:500;line-height:1.32;letter-spacing:.01em;white-space:nowrap}
-.h-r{flex:none;width:350px;margin-left:40px;padding-top:10px}
+.h-ue h1{font-size:56px;font-size:clamp(40px,4.6vw,57px);font-weight:500;line-height:1.32;letter-spacing:.01em;white-space:nowrap}
+.h-ue h1 wbr{display:none}
+.h-r{flex:none;width:322px;margin-left:36px;padding-top:10px}
 .h-r .lead{font-size:16px;line-height:1.85;margin-bottom:12px}
 .nedan{margin-bottom:14px;font-size:15px}
 .nedan b{font-size:21px}
@@ -158,6 +159,7 @@ body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
  .hero{padding:4px 0 0}
  .ato-in,.mk-ue,.hito-in,.r-ue,.r3,.hoka{display:block}
  .ato-l,.ato-r,.hito-l,.hito-r,.hoka>div{width:auto}
+ .h-ue h1 wbr{display:inline}
  .h-ue{padding-bottom:22px}.h-ue h1{font-size:31px;line-height:1.42;white-space:normal}
  .h-r{margin-top:12px}.h-r .lead{line-height:1.7;margin-bottom:10px}
  .nedan{margin-bottom:12px;font-size:15px}.nedan b{font-size:18px}

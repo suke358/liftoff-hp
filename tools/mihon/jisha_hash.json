@@ -1,7 +1,7 @@
 {
  "_説明": "make_jisha.py が書いたファイルの指紋(根からの道 → sha256)。安全弁(手で直されていたら止まる)と push_small.sh の例外に使う。手で直さない",
  "dekiru/index.html": "e39d9c4180f0150c8d2c538e85034fa41ba815cea0717176ed9aee63009a906f",
- "index.html": "83a6af90035402c474d79afd2b4559761157f8aab68dfb5bb7bafaa77daa9831",
+ "index.html": "099729a54b8c8228528ac33a4ab18e8597d952e540e2f590b1af8cde9ac6e12b",
  "kimari.css": "b73d767a2b1daf810803b8999730eae37e8b193a9b8ee0cf460035c4bdacd57f",
  "nagare/index.html": "90bb286cda87aa7bb9ec64682abfb486bdb12c2e1c2360fecd66aabf1b7f9ca1",
  "ryokin/index.html": "acf6bf38aa1f689ea7befbbd87641a5b33749cbd20f48327b29fb8bd342daf59",
