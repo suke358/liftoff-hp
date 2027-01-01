@@ -125,10 +125,13 @@ def utsuri_js():
 
 KENSAKU = ('top', 'dekiru', 'ryokin', 'nagare', 'soudan', 'shigoto')  # 検索に出すページ(2027/1/1 本人「b」=今の住所のまま検索に出す)。足したら sitemap.xml にも足す
 
+GOOGLE_KAKUNIN = 'Zw5mMQFAO6UiX3_KfZESjPco7e34kwwHQ6Bf-gaVjqw'  # Google Search Console の持ち主の確認(トップだけ。消すと登録が外れる。2027/1/1)
+
 
 def robots_tag(key):
     """本番の6ページだけ検索に出す。見本帳(架空のお店)・見比べ用 v9 は検索に出さない"""
-    return '' if HONBAN and key in KENSAKU else '<meta name="robots" content="noindex">\n'
+    kaku = '<meta name="google-site-verification" content="%s">\n' % GOOGLE_KAKUNIN if HONBAN and key == 'top' else ''
+    return kaku if HONBAN and key in KENSAKU else '<meta name="robots" content="noindex">\n'
 
 
 def head(key, r, title, desc, css):
