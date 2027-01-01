@@ -429,7 +429,7 @@ def make_dekiru(m):
 </main>
 ''' % (m.kumi(r, 'mihon/bakery-pc.jpg', 'mihon/bakery-sp.jpg', 'パン屋の見本の画面', 'パン屋の見本（架空のお店）'), tasu,
        m.HOUJIN, m.kumi(r, 'houjin-pc.jpg', 'houjin-sp.jpg', '会社の見本の画面', '会社の見本（架空の会社）'))
-    m.page('dekiru', 'できること｜Lift-Off', 'お店のホームページを作る、見つけてもらう準備をする、作ったあとも直す。ネット予約やGoogleマップの整備も足せます。',
+    m.page('dekiru', 'ホームページ制作でできること｜防府市のLift-Off', 'お店のホームページを作る、見つけてもらう準備をする、作ったあとも直す。ネット予約やGoogleマップの整備も足せます。',
            DEKIRU_CSS, body, obi='こんなことも頼める？')
 
 
@@ -577,7 +577,7 @@ def make_ryokin(m):
   <p class="chiisa">紹介料などの仕組みはありません。</p></section>
 </main>
 ''' % opt
-    m.page('ryokin', '料金｜Lift-Off', '料金はすべて税込。最初に{¥shoki}、毎月は まもる {¥mamoru_getsu}・そだてる {¥sodateru_getsu}・まるごと {¥marugoto_getsu}。契約の縛りなし。',
+    m.page('ryokin', 'ホームページ制作の料金｜防府市のLift-Off', '料金はすべて税込。最初に{¥shoki}、毎月は まもる {¥mamoru_getsu}・そだてる {¥sodateru_getsu}・まるごと {¥marugoto_getsu}。契約の縛りなし。',
            RYOKIN_CSS, body, obi='うちだと、どれになる？', js=RYOKIN_JS)
 
 
@@ -670,7 +670,7 @@ def make_nagare(m):
  </div></section>
 </main>
 ''' % (steps, qa)
-    m.page('nagare', '作成の流れとよくある質問｜Lift-Off', 'お会いする打ち合わせは2回、公開まで目安2〜3週間。よくある質問と、任せる前に知っておいてほしいこと。',
+    m.page('nagare', 'ホームページ作成の流れとよくある質問｜防府市のLift-Off', 'お会いする打ち合わせは2回、公開まで目安2〜3週間。よくある質問と、任せる前に知っておいてほしいこと。',
            NAGARE_CSS, body, obi='ここに無いことを聞きたい')
 
 
@@ -849,4 +849,4 @@ def make_soudan(m):
            about=chips('about', ['ホームページを新しく作りたい', '今のホームページを直したい', '更新をまかせたい', 'ネット予約をつけたい', 'Googleマップを整えたい', 'ロゴ・名刺・チラシ・メニュー表', '料金を知りたい', 'まだ決めていない・話を聞きたい']),
            batsu=chips('about', ['伐採・草刈りの相談']), what=chips('what', ['お休み・営業時間', 'メニュー・料金', '写真', '文の直し', 'そのほか']),
            tel=m.TEL, telh=m.TELH, mail=m.MAIL)
-    m.page('soudan', 'ご相談｜Lift-Off', 'ご相談・お見積もりは無料です。選ぶだけ・1分ほど。お電話 090-1189-6726（平日 10:00〜16:00）でも。', SOUDAN_CSS, body, obi='', js=SOUDAN_JS)
+    m.page('soudan', 'ホームページのご相談・お見積もり（無料）｜防府市のLift-Off', 'ご相談・お見積もりは無料です。選ぶだけ・1分ほど。お電話 090-1189-6726（平日 10:00〜16:00）でも。', SOUDAN_CSS, body, obi='', js=SOUDAN_JS)

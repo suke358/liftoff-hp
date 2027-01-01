@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://liftoff-hp.liftoff-358.workers.dev/sitemap.xml

@@ -123,6 +123,14 @@ def utsuri_js():
             "  go(); if (window.addEventListener) window.addEventListener('hashchange', go, false);\n} catch (e) {} })();\n</script>\n") % json.dumps(UTSURI, ensure_ascii=False, separators=(',', ':'))
 
 
+KENSAKU = ('top', 'dekiru', 'ryokin', 'nagare', 'soudan', 'shigoto')  # 検索に出すページ(2027/1/1 本人「b」=今の住所のまま検索に出す)。足したら sitemap.xml にも足す
+
+
+def robots_tag(key):
+    """本番の6ページだけ検索に出す。見本帳(架空のお店)・見比べ用 v9 は検索に出さない"""
+    return '' if HONBAN and key in KENSAKU else '<meta name="robots" content="noindex">\n'
+
+
 def head(key, r, title, desc, css):
     url = SITE + OUT + dict((k, p) for k, p, _ in PAGES)[key]
     return '''<!doctype html>
@@ -132,8 +140,7 @@ def head(key, r, title, desc, css):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 %(utsuri)s<title>%(title)s</title>
 <meta name="description" content="%(desc)s">
-<meta name="robots" content="noindex">
-<meta property="og:title" content="%(title)s">
+%(robots)s<meta property="og:title" content="%(title)s">
 <meta property="og:description" content="%(desc)s">
 <meta property="og:type" content="website">
 %(card)s
@@ -155,7 +162,7 @@ body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
 </head>
 <body>
 <a class="skip" href="#main">本文へ</a>
-''' % dict(title=title, desc=desc, card=card_tags(key, url), site=SITE, og=OG_IMG, r=r, rr=r + UP, css=css.strip(),
+''' % dict(title=title, desc=desc, robots=robots_tag(key), card=card_tags(key, url), site=SITE, og=OG_IMG, r=r, rr=r + UP, css=css.strip(),
            utsuri=utsuri_js() if HONBAN and key == 'top' else '')
 
 

@@ -4,7 +4,7 @@ make_jisha.py が読む(単独では動かさない)。見本の会社・人・�
 動きは古いスマホでも動く書き方(var・function)。文の中の | は折り返してよい所(<wbr>)。
 """
 IMGS = ['shigoto/wire-ng1.svg', 'shigoto/wire-ng2.svg', 'shigoto/wire-ng3.svg', 'shigoto/wire-ok.svg']
-TITLE = '仕事改善のお手伝い｜Lift-Off'
+TITLE = '仕事改善のお手伝い（手順書づくり）｜防府市のLift-Off'
 DESC = '「それは、あの人に聞いて。」が多い会社へ。その人しか分からない仕事を、ほかの人が見てもできる形に作ってお渡しします。山口県防府市。'
 
 CSS = '''
